@@ -1,0 +1,7 @@
+extends:
+  - recommended
+rules:
+  # Local demo server URL is intentional.
+  no-server-example.com: off
+  # /environment and /health take no input, so no 4xx response is possible.
+  operation-4xx-response: off

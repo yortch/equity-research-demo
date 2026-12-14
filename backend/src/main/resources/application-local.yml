@@ -1,0 +1,12 @@
+# Local developer mode: in-memory H2, recreated on every start. Never PostgreSQL.
+spring:
+  datasource:
+    url: jdbc:h2:mem:erd-local;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  flyway:
+    locations: classpath:db/migration,classpath:db/fixtures/local
+erd:
+  environment: local
+  expected-database: H2
+  dataset-id: synthetic-local-v1

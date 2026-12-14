@@ -1,0 +1,14 @@
+# Test environment: isolated, disposable PostgreSQL (docker compose: postgres-test, or a CI service container).
+spring:
+  datasource:
+    url: ${ERD_DB_URL}
+    username: ${ERD_DB_USER}
+    password: ${ERD_DB_PASSWORD}
+  flyway:
+    locations: classpath:db/migration,classpath:db/fixtures/test
+erd:
+  environment: test
+  expected-database: PostgreSQL
+  dataset-id: synthetic-test-v1
+  expected-database-name: equity_test
+  allowed-jdbc-hosts: [localhost, 127.0.0.1, postgres-test, postgres, host.docker.internal]

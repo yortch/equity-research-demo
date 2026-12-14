@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  pull_request:
+    # `labeled` so the agent guardrails also run when `agent-generated` is added after the PR opens.
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  contract-and-frontend:
+    name: Contract + frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: Lint OpenAPI contract and check generated types are in sync
+        run: npm run contract:lint && npm run contract:check
+        working-directory: frontend
+      - name: Typecheck, tests (against contract examples) and build
+        run: npm run verify
+        working-directory: frontend
+
+  backend-h2:
+    name: Backend (H2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: ./mvnw -B -ntp verify
+        working-directory: backend
+
+  backend-postgres:
+    name: Backend (PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # Disposable, isolated service container; synthetic-test-v1 is seeded by Flyway during the tests.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: equity_test
+          POSTGRES_USER: erd_test
+          POSTGRES_PASSWORD: erd_test_ci_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U erd_test -d equity_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      ERD_TEST_DB_URL: jdbc:postgresql://localhost:5432/equity_test
+      ERD_TEST_DB_USER: erd_test
+      ERD_TEST_DB_PASSWORD: erd_test_ci_only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: ./mvnw -B -ntp verify -Ppostgres
+        working-directory: backend
+
+  # Agent-authored PRs (Copilot cloud agent branches, gh-aw PRs) must not touch workflows, the gate,
+  # build files, environment config, fixtures, the database guard or existing migrations.
+  agent-guardrails:
+    name: Agent guardrails
+    if: >-
+      github.event_name == 'pull_request' && (
+        startsWith(github.head_ref, 'copilot/') ||
+        github.event.pull_request.user.login == 'Copilot' ||
+        contains(github.event.pull_request.labels.*.name, 'agent-generated'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Protected-path check (script taken from the base commit, not the PR)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE_SHA:scripts/check-protected-paths.sh" > "$RUNNER_TEMP/check-protected-paths.sh"
+          bash "$RUNNER_TEMP/check-protected-paths.sh" "$BASE_SHA" HEAD
+
+  gh-aw-lock:
+    name: gh-aw lock file up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Recompile agentic workflows with the pinned gh-aw version and diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh extension install github/gh-aw --pin v1.4.8
+          gh aw compile
+          if [[ -n "$(git status --porcelain -- .github .gitattributes)" ]]; then
+            git status --porcelain -- .github .gitattributes; git diff --stat
+            echo "::error::Compiled gh-aw output is stale. Run 'gh aw compile' and commit the result."; exit 1
+          fi
+
+  # Single stable name to mark as required in the branch ruleset.
+  ci-gate:
+    name: CI gate
+    if: always()
+    needs: [contract-and-frontend, backend-h2, backend-postgres, agent-guardrails, gh-aw-lock]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All required jobs passed (agent-guardrails may be skipped for human PRs)
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS"
+          echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success" or (.key == "agent-guardrails" and .value.result == "skipped"))'

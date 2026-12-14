@@ -1,0 +1,1378 @@
+{
+  "fixtureDigest" : "98e40bc1a5e7da2ad00a4d373960ce2586591373a99b3ff053ee4de85f7ef9a8",
+  "responses" : {
+    "/api/v1/companies" : {
+      "status" : 200,
+      "body" : {
+        "count" : 14,
+        "sort" : "ticker",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "AURX",
+          "name" : "Aurora Robotics",
+          "sector" : "Industrials",
+          "rating" : "BUY",
+          "price" : "84.20",
+          "targetPrice" : "101.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "BLMD",
+          "name" : "Bluemeadow Health",
+          "sector" : "Healthcare",
+          "rating" : "HOLD",
+          "price" : "42.15",
+          "targetPrice" : "44.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "CRSK",
+          "name" : "Cresk Energy",
+          "sector" : "Energy",
+          "rating" : "SELL",
+          "price" : "18.40",
+          "targetPrice" : "15.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-21"
+        }, {
+          "ticker" : "DLTA",
+          "name" : "delta Quarry Labs",
+          "sector" : "Industrials",
+          "rating" : "HOLD",
+          "price" : "25.00",
+          "targetPrice" : "25.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "EMBR",
+          "name" : "Emberline Foods",
+          "sector" : "Consumer",
+          "rating" : "BUY",
+          "price" : "3.00",
+          "targetPrice" : "3.10",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-23"
+        }, {
+          "ticker" : "FNXA",
+          "name" : "Fenix Analytics",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "1200000000.00",
+          "targetPrice" : "1380000000.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-24"
+        }, {
+          "ticker" : "GLWS",
+          "name" : "Glasswing Software",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "0.01",
+          "targetPrice" : "0.02",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-25"
+        }, {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "IVRY",
+          "name" : "Ivory Mutual",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.83",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "JADE",
+          "name" : "Jadeport Logistics",
+          "sector" : "Industrials",
+          "rating" : "SELL",
+          "price" : "12.00",
+          "targetPrice" : "11.99",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-27"
+        }, {
+          "ticker" : "KLVN",
+          "name" : "Kelvin Grid",
+          "sector" : "Energy",
+          "rating" : "BUY",
+          "price" : "47.50",
+          "targetPrice" : "59.38",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "LMWL",
+          "name" : "Lumawell Pharma",
+          "sector" : "Healthcare",
+          "rating" : "BUY",
+          "price" : "150.00",
+          "targetPrice" : "195.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-29"
+        }, {
+          "ticker" : "MOSS",
+          "name" : "Mossbank Retail",
+          "sector" : "Consumer",
+          "rating" : "HOLD",
+          "price" : "22.22",
+          "targetPrice" : "24.44",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        } ]
+      }
+    },
+    "/api/v1/companies?sort=-ticker" : {
+      "status" : 200,
+      "body" : {
+        "count" : 14,
+        "sort" : "-ticker",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "MOSS",
+          "name" : "Mossbank Retail",
+          "sector" : "Consumer",
+          "rating" : "HOLD",
+          "price" : "22.22",
+          "targetPrice" : "24.44",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "LMWL",
+          "name" : "Lumawell Pharma",
+          "sector" : "Healthcare",
+          "rating" : "BUY",
+          "price" : "150.00",
+          "targetPrice" : "195.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-29"
+        }, {
+          "ticker" : "KLVN",
+          "name" : "Kelvin Grid",
+          "sector" : "Energy",
+          "rating" : "BUY",
+          "price" : "47.50",
+          "targetPrice" : "59.38",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "JADE",
+          "name" : "Jadeport Logistics",
+          "sector" : "Industrials",
+          "rating" : "SELL",
+          "price" : "12.00",
+          "targetPrice" : "11.99",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-27"
+        }, {
+          "ticker" : "IVRY",
+          "name" : "Ivory Mutual",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.83",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "GLWS",
+          "name" : "Glasswing Software",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "0.01",
+          "targetPrice" : "0.02",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-25"
+        }, {
+          "ticker" : "FNXA",
+          "name" : "Fenix Analytics",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "1200000000.00",
+          "targetPrice" : "1380000000.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-24"
+        }, {
+          "ticker" : "EMBR",
+          "name" : "Emberline Foods",
+          "sector" : "Consumer",
+          "rating" : "BUY",
+          "price" : "3.00",
+          "targetPrice" : "3.10",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-23"
+        }, {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "DLTA",
+          "name" : "delta Quarry Labs",
+          "sector" : "Industrials",
+          "rating" : "HOLD",
+          "price" : "25.00",
+          "targetPrice" : "25.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "CRSK",
+          "name" : "Cresk Energy",
+          "sector" : "Energy",
+          "rating" : "SELL",
+          "price" : "18.40",
+          "targetPrice" : "15.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-21"
+        }, {
+          "ticker" : "BLMD",
+          "name" : "Bluemeadow Health",
+          "sector" : "Healthcare",
+          "rating" : "HOLD",
+          "price" : "42.15",
+          "targetPrice" : "44.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "AURX",
+          "name" : "Aurora Robotics",
+          "sector" : "Industrials",
+          "rating" : "BUY",
+          "price" : "84.20",
+          "targetPrice" : "101.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        } ]
+      }
+    },
+    "/api/v1/companies?sort=name" : {
+      "status" : 200,
+      "body" : {
+        "count" : 14,
+        "sort" : "name",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "AURX",
+          "name" : "Aurora Robotics",
+          "sector" : "Industrials",
+          "rating" : "BUY",
+          "price" : "84.20",
+          "targetPrice" : "101.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "BLMD",
+          "name" : "Bluemeadow Health",
+          "sector" : "Healthcare",
+          "rating" : "HOLD",
+          "price" : "42.15",
+          "targetPrice" : "44.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "CRSK",
+          "name" : "Cresk Energy",
+          "sector" : "Energy",
+          "rating" : "SELL",
+          "price" : "18.40",
+          "targetPrice" : "15.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-21"
+        }, {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "DLTA",
+          "name" : "delta Quarry Labs",
+          "sector" : "Industrials",
+          "rating" : "HOLD",
+          "price" : "25.00",
+          "targetPrice" : "25.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "EMBR",
+          "name" : "Emberline Foods",
+          "sector" : "Consumer",
+          "rating" : "BUY",
+          "price" : "3.00",
+          "targetPrice" : "3.10",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-23"
+        }, {
+          "ticker" : "FNXA",
+          "name" : "Fenix Analytics",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "1200000000.00",
+          "targetPrice" : "1380000000.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-24"
+        }, {
+          "ticker" : "GLWS",
+          "name" : "Glasswing Software",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "0.01",
+          "targetPrice" : "0.02",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-25"
+        }, {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "IVRY",
+          "name" : "Ivory Mutual",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.83",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "JADE",
+          "name" : "Jadeport Logistics",
+          "sector" : "Industrials",
+          "rating" : "SELL",
+          "price" : "12.00",
+          "targetPrice" : "11.99",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-27"
+        }, {
+          "ticker" : "KLVN",
+          "name" : "Kelvin Grid",
+          "sector" : "Energy",
+          "rating" : "BUY",
+          "price" : "47.50",
+          "targetPrice" : "59.38",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "LMWL",
+          "name" : "Lumawell Pharma",
+          "sector" : "Healthcare",
+          "rating" : "BUY",
+          "price" : "150.00",
+          "targetPrice" : "195.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-29"
+        }, {
+          "ticker" : "MOSS",
+          "name" : "Mossbank Retail",
+          "sector" : "Consumer",
+          "rating" : "HOLD",
+          "price" : "22.22",
+          "targetPrice" : "24.44",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        } ]
+      }
+    },
+    "/api/v1/companies?sort=-name" : {
+      "status" : 200,
+      "body" : {
+        "count" : 14,
+        "sort" : "-name",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "MOSS",
+          "name" : "Mossbank Retail",
+          "sector" : "Consumer",
+          "rating" : "HOLD",
+          "price" : "22.22",
+          "targetPrice" : "24.44",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "LMWL",
+          "name" : "Lumawell Pharma",
+          "sector" : "Healthcare",
+          "rating" : "BUY",
+          "price" : "150.00",
+          "targetPrice" : "195.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-29"
+        }, {
+          "ticker" : "KLVN",
+          "name" : "Kelvin Grid",
+          "sector" : "Energy",
+          "rating" : "BUY",
+          "price" : "47.50",
+          "targetPrice" : "59.38",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "JADE",
+          "name" : "Jadeport Logistics",
+          "sector" : "Industrials",
+          "rating" : "SELL",
+          "price" : "12.00",
+          "targetPrice" : "11.99",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-27"
+        }, {
+          "ticker" : "IVRY",
+          "name" : "Ivory Mutual",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.83",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "GLWS",
+          "name" : "Glasswing Software",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "0.01",
+          "targetPrice" : "0.02",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-25"
+        }, {
+          "ticker" : "FNXA",
+          "name" : "Fenix Analytics",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "1200000000.00",
+          "targetPrice" : "1380000000.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-24"
+        }, {
+          "ticker" : "EMBR",
+          "name" : "Emberline Foods",
+          "sector" : "Consumer",
+          "rating" : "BUY",
+          "price" : "3.00",
+          "targetPrice" : "3.10",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-23"
+        }, {
+          "ticker" : "DLTA",
+          "name" : "delta Quarry Labs",
+          "sector" : "Industrials",
+          "rating" : "HOLD",
+          "price" : "25.00",
+          "targetPrice" : "25.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "CRSK",
+          "name" : "Cresk Energy",
+          "sector" : "Energy",
+          "rating" : "SELL",
+          "price" : "18.40",
+          "targetPrice" : "15.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-21"
+        }, {
+          "ticker" : "BLMD",
+          "name" : "Bluemeadow Health",
+          "sector" : "Healthcare",
+          "rating" : "HOLD",
+          "price" : "42.15",
+          "targetPrice" : "44.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "AURX",
+          "name" : "Aurora Robotics",
+          "sector" : "Industrials",
+          "rating" : "BUY",
+          "price" : "84.20",
+          "targetPrice" : "101.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        } ]
+      }
+    },
+    "/api/v1/companies?sort=price" : {
+      "status" : 200,
+      "body" : {
+        "count" : 14,
+        "sort" : "price",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "GLWS",
+          "name" : "Glasswing Software",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "0.01",
+          "targetPrice" : "0.02",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-25"
+        }, {
+          "ticker" : "EMBR",
+          "name" : "Emberline Foods",
+          "sector" : "Consumer",
+          "rating" : "BUY",
+          "price" : "3.00",
+          "targetPrice" : "3.10",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-23"
+        }, {
+          "ticker" : "JADE",
+          "name" : "Jadeport Logistics",
+          "sector" : "Industrials",
+          "rating" : "SELL",
+          "price" : "12.00",
+          "targetPrice" : "11.99",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-27"
+        }, {
+          "ticker" : "CRSK",
+          "name" : "Cresk Energy",
+          "sector" : "Energy",
+          "rating" : "SELL",
+          "price" : "18.40",
+          "targetPrice" : "15.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-21"
+        }, {
+          "ticker" : "MOSS",
+          "name" : "Mossbank Retail",
+          "sector" : "Consumer",
+          "rating" : "HOLD",
+          "price" : "22.22",
+          "targetPrice" : "24.44",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "DLTA",
+          "name" : "delta Quarry Labs",
+          "sector" : "Industrials",
+          "rating" : "HOLD",
+          "price" : "25.00",
+          "targetPrice" : "25.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "BLMD",
+          "name" : "Bluemeadow Health",
+          "sector" : "Healthcare",
+          "rating" : "HOLD",
+          "price" : "42.15",
+          "targetPrice" : "44.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "KLVN",
+          "name" : "Kelvin Grid",
+          "sector" : "Energy",
+          "rating" : "BUY",
+          "price" : "47.50",
+          "targetPrice" : "59.38",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "IVRY",
+          "name" : "Ivory Mutual",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.83",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "AURX",
+          "name" : "Aurora Robotics",
+          "sector" : "Industrials",
+          "rating" : "BUY",
+          "price" : "84.20",
+          "targetPrice" : "101.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "LMWL",
+          "name" : "Lumawell Pharma",
+          "sector" : "Healthcare",
+          "rating" : "BUY",
+          "price" : "150.00",
+          "targetPrice" : "195.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-29"
+        }, {
+          "ticker" : "FNXA",
+          "name" : "Fenix Analytics",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "1200000000.00",
+          "targetPrice" : "1380000000.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-24"
+        } ]
+      }
+    },
+    "/api/v1/companies?sort=-price" : {
+      "status" : 200,
+      "body" : {
+        "count" : 14,
+        "sort" : "-price",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "FNXA",
+          "name" : "Fenix Analytics",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "1200000000.00",
+          "targetPrice" : "1380000000.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-24"
+        }, {
+          "ticker" : "LMWL",
+          "name" : "Lumawell Pharma",
+          "sector" : "Healthcare",
+          "rating" : "BUY",
+          "price" : "150.00",
+          "targetPrice" : "195.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-29"
+        }, {
+          "ticker" : "AURX",
+          "name" : "Aurora Robotics",
+          "sector" : "Industrials",
+          "rating" : "BUY",
+          "price" : "84.20",
+          "targetPrice" : "101.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "IVRY",
+          "name" : "Ivory Mutual",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.83",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "KLVN",
+          "name" : "Kelvin Grid",
+          "sector" : "Energy",
+          "rating" : "BUY",
+          "price" : "47.50",
+          "targetPrice" : "59.38",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "BLMD",
+          "name" : "Bluemeadow Health",
+          "sector" : "Healthcare",
+          "rating" : "HOLD",
+          "price" : "42.15",
+          "targetPrice" : "44.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "DLTA",
+          "name" : "delta Quarry Labs",
+          "sector" : "Industrials",
+          "rating" : "HOLD",
+          "price" : "25.00",
+          "targetPrice" : "25.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "MOSS",
+          "name" : "Mossbank Retail",
+          "sector" : "Consumer",
+          "rating" : "HOLD",
+          "price" : "22.22",
+          "targetPrice" : "24.44",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "CRSK",
+          "name" : "Cresk Energy",
+          "sector" : "Energy",
+          "rating" : "SELL",
+          "price" : "18.40",
+          "targetPrice" : "15.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-21"
+        }, {
+          "ticker" : "JADE",
+          "name" : "Jadeport Logistics",
+          "sector" : "Industrials",
+          "rating" : "SELL",
+          "price" : "12.00",
+          "targetPrice" : "11.99",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-27"
+        }, {
+          "ticker" : "EMBR",
+          "name" : "Emberline Foods",
+          "sector" : "Consumer",
+          "rating" : "BUY",
+          "price" : "3.00",
+          "targetPrice" : "3.10",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-23"
+        }, {
+          "ticker" : "GLWS",
+          "name" : "Glasswing Software",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "0.01",
+          "targetPrice" : "0.02",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-25"
+        } ]
+      }
+    },
+    "/api/v1/companies?sort=targetPrice" : {
+      "status" : 200,
+      "body" : {
+        "count" : 14,
+        "sort" : "targetPrice",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "GLWS",
+          "name" : "Glasswing Software",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "0.01",
+          "targetPrice" : "0.02",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-25"
+        }, {
+          "ticker" : "EMBR",
+          "name" : "Emberline Foods",
+          "sector" : "Consumer",
+          "rating" : "BUY",
+          "price" : "3.00",
+          "targetPrice" : "3.10",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-23"
+        }, {
+          "ticker" : "JADE",
+          "name" : "Jadeport Logistics",
+          "sector" : "Industrials",
+          "rating" : "SELL",
+          "price" : "12.00",
+          "targetPrice" : "11.99",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-27"
+        }, {
+          "ticker" : "CRSK",
+          "name" : "Cresk Energy",
+          "sector" : "Energy",
+          "rating" : "SELL",
+          "price" : "18.40",
+          "targetPrice" : "15.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-21"
+        }, {
+          "ticker" : "MOSS",
+          "name" : "Mossbank Retail",
+          "sector" : "Consumer",
+          "rating" : "HOLD",
+          "price" : "22.22",
+          "targetPrice" : "24.44",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "DLTA",
+          "name" : "delta Quarry Labs",
+          "sector" : "Industrials",
+          "rating" : "HOLD",
+          "price" : "25.00",
+          "targetPrice" : "25.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "BLMD",
+          "name" : "Bluemeadow Health",
+          "sector" : "Healthcare",
+          "rating" : "HOLD",
+          "price" : "42.15",
+          "targetPrice" : "44.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "KLVN",
+          "name" : "Kelvin Grid",
+          "sector" : "Energy",
+          "rating" : "BUY",
+          "price" : "47.50",
+          "targetPrice" : "59.38",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "IVRY",
+          "name" : "Ivory Mutual",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.83",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "AURX",
+          "name" : "Aurora Robotics",
+          "sector" : "Industrials",
+          "rating" : "BUY",
+          "price" : "84.20",
+          "targetPrice" : "101.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "LMWL",
+          "name" : "Lumawell Pharma",
+          "sector" : "Healthcare",
+          "rating" : "BUY",
+          "price" : "150.00",
+          "targetPrice" : "195.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-29"
+        }, {
+          "ticker" : "FNXA",
+          "name" : "Fenix Analytics",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "1200000000.00",
+          "targetPrice" : "1380000000.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-24"
+        } ]
+      }
+    },
+    "/api/v1/companies?sort=-targetPrice" : {
+      "status" : 200,
+      "body" : {
+        "count" : 14,
+        "sort" : "-targetPrice",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "FNXA",
+          "name" : "Fenix Analytics",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "1200000000.00",
+          "targetPrice" : "1380000000.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-24"
+        }, {
+          "ticker" : "LMWL",
+          "name" : "Lumawell Pharma",
+          "sector" : "Healthcare",
+          "rating" : "BUY",
+          "price" : "150.00",
+          "targetPrice" : "195.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-29"
+        }, {
+          "ticker" : "AURX",
+          "name" : "Aurora Robotics",
+          "sector" : "Industrials",
+          "rating" : "BUY",
+          "price" : "84.20",
+          "targetPrice" : "101.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "IVRY",
+          "name" : "Ivory Mutual",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.83",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "KLVN",
+          "name" : "Kelvin Grid",
+          "sector" : "Energy",
+          "rating" : "BUY",
+          "price" : "47.50",
+          "targetPrice" : "59.38",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "BLMD",
+          "name" : "Bluemeadow Health",
+          "sector" : "Healthcare",
+          "rating" : "HOLD",
+          "price" : "42.15",
+          "targetPrice" : "44.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "DLTA",
+          "name" : "delta Quarry Labs",
+          "sector" : "Industrials",
+          "rating" : "HOLD",
+          "price" : "25.00",
+          "targetPrice" : "25.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "MOSS",
+          "name" : "Mossbank Retail",
+          "sector" : "Consumer",
+          "rating" : "HOLD",
+          "price" : "22.22",
+          "targetPrice" : "24.44",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-30"
+        }, {
+          "ticker" : "CRSK",
+          "name" : "Cresk Energy",
+          "sector" : "Energy",
+          "rating" : "SELL",
+          "price" : "18.40",
+          "targetPrice" : "15.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-21"
+        }, {
+          "ticker" : "JADE",
+          "name" : "Jadeport Logistics",
+          "sector" : "Industrials",
+          "rating" : "SELL",
+          "price" : "12.00",
+          "targetPrice" : "11.99",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-27"
+        }, {
+          "ticker" : "EMBR",
+          "name" : "Emberline Foods",
+          "sector" : "Consumer",
+          "rating" : "BUY",
+          "price" : "3.00",
+          "targetPrice" : "3.10",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-23"
+        }, {
+          "ticker" : "GLWS",
+          "name" : "Glasswing Software",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "0.01",
+          "targetPrice" : "0.02",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-25"
+        } ]
+      }
+    },
+    "/api/v1/companies?sector=Financials" : {
+      "status" : 200,
+      "body" : {
+        "count" : 3,
+        "sort" : "ticker",
+        "filters" : {
+          "sector" : "Financials",
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "IVRY",
+          "name" : "Ivory Mutual",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.83",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        } ]
+      }
+    },
+    "/api/v1/companies?rating=BUY&sort=-price" : {
+      "status" : 200,
+      "body" : {
+        "count" : 7,
+        "sort" : "-price",
+        "filters" : {
+          "sector" : null,
+          "rating" : "BUY"
+        },
+        "items" : [ {
+          "ticker" : "FNXA",
+          "name" : "Fenix Analytics",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "1200000000.00",
+          "targetPrice" : "1380000000.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-24"
+        }, {
+          "ticker" : "LMWL",
+          "name" : "Lumawell Pharma",
+          "sector" : "Healthcare",
+          "rating" : "BUY",
+          "price" : "150.00",
+          "targetPrice" : "195.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-29"
+        }, {
+          "ticker" : "AURX",
+          "name" : "Aurora Robotics",
+          "sector" : "Industrials",
+          "rating" : "BUY",
+          "price" : "84.20",
+          "targetPrice" : "101.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "KLVN",
+          "name" : "Kelvin Grid",
+          "sector" : "Energy",
+          "rating" : "BUY",
+          "price" : "47.50",
+          "targetPrice" : "59.38",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        }, {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "EMBR",
+          "name" : "Emberline Foods",
+          "sector" : "Consumer",
+          "rating" : "BUY",
+          "price" : "3.00",
+          "targetPrice" : "3.10",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-23"
+        }, {
+          "ticker" : "GLWS",
+          "name" : "Glasswing Software",
+          "sector" : "Technology",
+          "rating" : "BUY",
+          "price" : "0.01",
+          "targetPrice" : "0.02",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-25"
+        } ]
+      }
+    },
+    "/api/v1/companies?sector=Financials&rating=HOLD" : {
+      "status" : 200,
+      "body" : {
+        "count" : 2,
+        "sort" : "ticker",
+        "filters" : {
+          "sector" : "Financials",
+          "rating" : "HOLD"
+        },
+        "items" : [ {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        }, {
+          "ticker" : "IVRY",
+          "name" : "Ivory Mutual",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.83",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        } ]
+      }
+    },
+    "/api/v1/companies?sector=Energy&rating=HOLD" : {
+      "status" : 200,
+      "body" : {
+        "count" : 0,
+        "sort" : "ticker",
+        "filters" : {
+          "sector" : "Energy",
+          "rating" : "HOLD"
+        },
+        "items" : [ ]
+      }
+    },
+    "/api/v1/companies?sector=technology" : {
+      "status" : 400,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/invalid-parameter",
+        "title" : "Invalid request parameter",
+        "status" : 400,
+        "detail" : "One or more request parameters are invalid.",
+        "code" : "INVALID_PARAMETER",
+        "errors" : [ {
+          "parameter" : "sector",
+          "message" : "Must be one of: Consumer, Energy, Financials, Healthcare, Industrials, Technology."
+        } ]
+      }
+    },
+    "/api/v1/companies?sector=Energy&sector=Energy" : {
+      "status" : 400,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/invalid-parameter",
+        "title" : "Invalid request parameter",
+        "status" : 400,
+        "detail" : "One or more request parameters are invalid.",
+        "code" : "INVALID_PARAMETER",
+        "errors" : [ {
+          "parameter" : "sector",
+          "message" : "Must be supplied at most once."
+        } ]
+      }
+    },
+    "/api/v1/companies?foo=bar" : {
+      "status" : 400,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/invalid-parameter",
+        "title" : "Invalid request parameter",
+        "status" : 400,
+        "detail" : "One or more request parameters are invalid.",
+        "code" : "INVALID_PARAMETER",
+        "errors" : [ {
+          "parameter" : "foo",
+          "message" : "Unknown parameter. Allowed: rating, sector, sort."
+        } ]
+      }
+    },
+    "/api/v1/companies?sort=upside" : {
+      "status" : 400,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/invalid-parameter",
+        "title" : "Invalid request parameter",
+        "status" : 400,
+        "detail" : "One or more request parameters are invalid.",
+        "code" : "INVALID_PARAMETER",
+        "errors" : [ {
+          "parameter" : "sort",
+          "message" : "Must be one of: ticker, -ticker, name, -name, price, -price, targetPrice, -targetPrice."
+        } ]
+      }
+    },
+    "/api/v1/companies/AURX" : {
+      "status" : 200,
+      "body" : {
+        "ticker" : "AURX",
+        "name" : "Aurora Robotics",
+        "sector" : "Industrials",
+        "rating" : "BUY",
+        "price" : "84.20",
+        "targetPrice" : "101.00",
+        "currency" : "USD",
+        "lastUpdated" : "2026-11-28",
+        "analyst" : "Test Analyst A",
+        "coverageInitiated" : "2024-03-04",
+        "thesis" : "TEST: baseline BUY row."
+      }
+    },
+    "/api/v1/companies/FNXA" : {
+      "status" : 200,
+      "body" : {
+        "ticker" : "FNXA",
+        "name" : "Fenix Analytics",
+        "sector" : "Technology",
+        "rating" : "BUY",
+        "price" : "1200000000.00",
+        "targetPrice" : "1380000000.00",
+        "currency" : "USD",
+        "lastUpdated" : "2026-11-24",
+        "analyst" : "Test Analyst A",
+        "coverageInitiated" : "2020-05-05",
+        "thesis" : "TEST: very large values; exactly 15.00% upside."
+      }
+    },
+    "/api/v1/companies/ZZZZ" : {
+      "status" : 404,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/company-not-found",
+        "title" : "Company not found",
+        "status" : 404,
+        "detail" : "No company with ticker 'ZZZZ' exists in dataset synthetic-test-v1.",
+        "code" : "COMPANY_NOT_FOUND",
+        "errors" : [ ]
+      }
+    },
+    "/api/v1/companies/aurx" : {
+      "status" : 400,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/invalid-parameter",
+        "title" : "Invalid request parameter",
+        "status" : 400,
+        "detail" : "One or more request parameters are invalid.",
+        "code" : "INVALID_PARAMETER",
+        "errors" : [ {
+          "parameter" : "ticker",
+          "message" : "Must match ^[A-Z]{1,5}$."
+        } ]
+      }
+    }
+  }
+}

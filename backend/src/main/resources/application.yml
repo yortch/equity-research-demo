@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: equity-research
+  profiles:
+    # Exactly one environment profile must be active: local | dev | test (verify-h2 is test-only).
+    default: local
+  flyway:
+    clean-disabled: true
+    baseline-on-migrate: false
+    validate-on-migrate: true
+  jackson:
+    default-property-inclusion: always
+server:
+  port: ${PORT:8080}
+  error:
+    whitelabel:
+      enabled: false

@@ -1,0 +1,265 @@
+package com.example.equity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.StreamSupport;
+
+import javax.sql.DataSource;
+
+import com.atlassian.oai.validator.OpenApiInteractionValidator;
+import com.atlassian.oai.validator.model.Request;
+import com.atlassian.oai.validator.model.SimpleResponse;
+import com.atlassian.oai.validator.report.ValidationReport;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * Behaviour every database engine must exhibit for the synthetic TEST dataset. Concrete subclasses pick
+ * the engine (H2 or real PostgreSQL). Every response is validated against api/openapi.yaml, and coverage
+ * responses plus a row-level fixture digest are compared with one golden file shared by both engines.
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+public abstract class ApiScenarios {
+
+    static final Path GOLDEN = Path.of("src/test/resources/golden/synthetic-test-v1.json");
+    static final List<String> GOLDEN_REQUESTS = List.of(
+            "/api/v1/companies",
+            "/api/v1/companies?sort=-ticker",
+            "/api/v1/companies?sort=name",
+            "/api/v1/companies?sort=-name",
+            "/api/v1/companies?sort=price",
+            "/api/v1/companies?sort=-price",
+            "/api/v1/companies?sort=targetPrice",
+            "/api/v1/companies?sort=-targetPrice",
+            "/api/v1/companies?sector=Financials",
+            "/api/v1/companies?rating=BUY&sort=-price",
+            "/api/v1/companies?sector=Financials&rating=HOLD",
+            "/api/v1/companies?sector=Energy&rating=HOLD",
+            "/api/v1/companies?sector=technology",
+            "/api/v1/companies?sector=Energy&sector=Energy",
+            "/api/v1/companies?foo=bar",
+            "/api/v1/companies?sort=upside",
+            "/api/v1/companies/AURX",
+            "/api/v1/companies/FNXA",
+            "/api/v1/companies/ZZZZ",
+            "/api/v1/companies/aurx");
+
+    static final JsonMapper JSON = JsonMapper.builder().build();
+    static final HttpClient HTTP = HttpClient.newHttpClient();
+    static OpenApiInteractionValidator contract;
+
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    DataSource dataSource;
+
+    /** Engine name reported by /environment for this run. */
+    protected abstract String expectedEngine();
+
+    protected abstract String expectedEnvironment();
+
+    @BeforeAll
+    static void loadContract() {
+        String path = System.getProperty("erd.contract.path", "../api/openapi.yaml");
+        contract = OpenApiInteractionValidator.createForSpecificationUrl(Path.of(path).toUri().toString()).build();
+    }
+
+    record Reply(int status, String contentType, JsonNode body) {
+    }
+
+    Reply get(String pathAndQuery) throws IOException, InterruptedException {
+        HttpResponse<String> r = HTTP.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + pathAndQuery)).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        String contentType = r.headers().firstValue("Content-Type").orElse("");
+        String path = pathAndQuery.split("\\?")[0];
+        if (!path.equals("/api/v1/nope")) {
+            ValidationReport report = contract.validateResponse(path, Request.Method.GET,
+                    SimpleResponse.Builder.status(r.statusCode()).withContentType(contentType).withBody(r.body()).build());
+            assertThat(report.getMessages()).as("contract violations for " + pathAndQuery).isEmpty();
+        }
+        return new Reply(r.statusCode(), contentType, JSON.readTree(r.body()));
+    }
+
+    static List<String> tickers(Reply reply) {
+        return StreamSupport.stream(reply.body().get("items").spliterator(), false)
+                .map(n -> n.get("ticker").asString()).toList();
+    }
+
+    @Test
+    void defaultListIsSortedByTickerAndComplete() throws Exception {
+        Reply r = get("/api/v1/companies");
+        assertThat(r.status()).isEqualTo(200);
+        assertThat(r.body().get("count").asInt()).isEqualTo(14);
+        assertThat(r.body().get("sort").asString()).isEqualTo("ticker");
+        assertThat(r.body().get("filters").get("sector").isNull()).isTrue();
+        assertThat(tickers(r)).containsExactly("AURX", "BLMD", "CRSK", "DLTA", "DLTB", "EMBR", "FNXA", "GLWS",
+                "HRBR", "IVRY", "JADE", "KLVN", "LMWL", "MOSS");
+    }
+
+    @Test
+    void filtersAreExactAndCombinedWithAnd() throws Exception {
+        assertThat(tickers(get("/api/v1/companies?sector=Financials"))).containsExactly("DLTB", "HRBR", "IVRY");
+        assertThat(tickers(get("/api/v1/companies?sector=Financials&rating=HOLD"))).containsExactly("HRBR", "IVRY");
+        Reply empty = get("/api/v1/companies?sector=Energy&rating=HOLD");
+        assertThat(empty.status()).isEqualTo(200);
+        assertThat(empty.body().get("count").asInt()).isZero();
+        assertThat(empty.body().get("items")).isEmpty();
+    }
+
+    @Test
+    void nameSortIgnoresDatabaseCollation() throws Exception {
+        // "delta Quarry Labs" sorts among the D names; a byte-order (C) collation would put it last.
+        assertThat(tickers(get("/api/v1/companies?sort=name")))
+                .containsSubsequence("CRSK", "DLTB", "DLTA", "EMBR")
+                .endsWith("MOSS");
+    }
+
+    @Test
+    void tiesAreBrokenByTickerAscendingInBothDirections() throws Exception {
+        assertThat(tickers(get("/api/v1/companies?sort=price"))).containsSubsequence("DLTA", "DLTB");
+        assertThat(tickers(get("/api/v1/companies?sort=-price"))).containsSubsequence("DLTA", "DLTB");
+        assertThat(tickers(get("/api/v1/companies?sort=-price")).getFirst()).isEqualTo("FNXA");
+        assertThat(tickers(get("/api/v1/companies?sort=price")).getFirst()).isEqualTo("GLWS");
+    }
+
+    @Test
+    void moneyIsTwoDigitDecimalString() throws Exception {
+        Reply r = get("/api/v1/companies/FNXA");
+        assertThat(r.body().get("price").isString()).isTrue();
+        assertThat(r.body().get("price").asString()).isEqualTo("1200000000.00");
+        assertThat(get("/api/v1/companies/GLWS").body().get("price").asString()).isEqualTo("0.01");
+        assertThat(get("/api/v1/companies/EMBR").body().get("price").asString()).isEqualTo("3.00");
+    }
+
+    @Test
+    void invalidParametersReturnProblemDetails() throws Exception {
+        Reply badSector = get("/api/v1/companies?sector=technology");
+        assertThat(badSector.status()).isEqualTo(400);
+        assertThat(badSector.contentType()).startsWith("application/problem+json");
+        assertThat(badSector.body().get("code").asString()).isEqualTo("INVALID_PARAMETER");
+        assertThat(badSector.body().get("errors").get(0).get("parameter").asString()).isEqualTo("sector");
+
+        assertThat(get("/api/v1/companies?sector=Energy&sector=Energy").status()).isEqualTo(400);
+        assertThat(get("/api/v1/companies?sector=").status()).isEqualTo(400);
+        assertThat(get("/api/v1/companies?foo=bar").body().get("errors").get(0).get("parameter").asString()).isEqualTo("foo");
+        assertThat(get("/api/v1/companies?sort=upside").body().get("errors").get(0).get("parameter").asString()).isEqualTo("sort");
+        assertThat(get("/api/v1/companies?rating=buy&sort=bad").body().get("errors")).hasSize(2);
+    }
+
+    @Test
+    void companyDetailAndErrors() throws Exception {
+        Reply ok = get("/api/v1/companies/AURX");
+        assertThat(ok.status()).isEqualTo(200);
+        assertThat(ok.body().get("analyst").asString()).isEqualTo("Test Analyst A");
+
+        Reply missing = get("/api/v1/companies/ZZZZ");
+        assertThat(missing.status()).isEqualTo(404);
+        assertThat(missing.body().get("code").asString()).isEqualTo("COMPANY_NOT_FOUND");
+
+        Reply malformed = get("/api/v1/companies/aurx");
+        assertThat(malformed.status()).isEqualTo(400);
+        assertThat(malformed.body().get("errors").get(0).get("parameter").asString()).isEqualTo("ticker");
+    }
+
+    @Test
+    void unknownEndpointIsProblem404() throws Exception {
+        Reply r = get("/api/v1/nope");
+        assertThat(r.status()).isEqualTo(404);
+        assertThat(r.body().get("code").asString()).isEqualTo("NOT_FOUND");
+    }
+
+    @Test
+    void environmentAndHealthIdentifyTheTarget() throws Exception {
+        Reply env = get("/api/v1/environment");
+        assertThat(env.body().get("environment").asString()).isEqualTo(expectedEnvironment());
+        assertThat(env.body().get("databaseEngine").asString()).isEqualTo(expectedEngine());
+        assertThat(env.body().get("datasetId").asString()).isEqualTo("synthetic-test-v1");
+        assertThat(env.body().get("companyCount").asInt()).isEqualTo(14);
+
+        Reply health = get("/api/v1/health");
+        assertThat(health.status()).isEqualTo(200);
+        assertThat(health.body().get("database").asString()).isEqualTo("UP");
+    }
+
+    /** Same fixture + same requests must give byte-for-byte equivalent JSON on every engine. */
+    @Test
+    void responsesAndFixtureMatchSharedGoldenFile() throws Exception {
+        ObjectNode actual = JSON.createObjectNode();
+        actual.put("fixtureDigest", fixtureDigest());
+        ObjectNode responses = actual.putObject("responses");
+        for (String request : GOLDEN_REQUESTS) {
+            Reply r = get(request);
+            ObjectNode entry = responses.putObject(request);
+            entry.put("status", r.status());
+            entry.set("body", r.body());
+        }
+        if (Boolean.getBoolean("erd.golden.update")) {
+            Files.writeString(GOLDEN, JSON.writerWithDefaultPrettyPrinter().writeValueAsString(actual) + "\n");
+        }
+        JsonNode golden = JSON.readTree(Files.readString(GOLDEN));
+        assertThat(actual.get("fixtureDigest")).isEqualTo(golden.get("fixtureDigest"));
+        for (String request : GOLDEN_REQUESTS) {
+            assertThat(actual.get("responses").get(request)).as(request).isEqualTo(golden.get("responses").get(request));
+        }
+    }
+
+    /** Row-level digest of the loaded fixture using engine-neutral value formatting. */
+    String fixtureDigest() throws Exception {
+        StringBuilder canonical = new StringBuilder();
+        try (Connection c = dataSource.getConnection(); Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT ticker, name, sector, rating, price, target_price, currency, "
+                     + "last_updated, analyst, coverage_initiated, thesis FROM company")) {
+            Map<String, String> rows = new java.util.TreeMap<>();
+            while (rs.next()) {
+                Map<String, String> row = new LinkedHashMap<>();
+                row.put("ticker", rs.getString(1));
+                row.put("name", rs.getString(2));
+                row.put("sector", rs.getString(3));
+                row.put("rating", rs.getString(4));
+                row.put("price", rs.getBigDecimal(5).toPlainString());
+                row.put("target_price", rs.getBigDecimal(6).toPlainString());
+                row.put("currency", rs.getString(7));
+                row.put("last_updated", rs.getObject(8, java.time.LocalDate.class).toString());
+                row.put("analyst", rs.getString(9));
+                row.put("coverage_initiated", rs.getObject(10, java.time.LocalDate.class).toString());
+                row.put("thesis", rs.getString(11));
+                assertThat(rs.getBigDecimal(5).scale()).isEqualTo(2);
+                rows.put(rs.getString(1), row.toString());
+            }
+            rows.values().forEach(v -> canonical.append(v).append('\n'));
+        }
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(canonical.toString().getBytes(StandardCharsets.UTF_8));
+        return HexFormat.of().formatHex(hash);
+    }
+
+    static BigDecimal money(String s) {
+        return new BigDecimal(s);
+    }
+}

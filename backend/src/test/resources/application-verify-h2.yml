@@ -1,0 +1,12 @@
+# Test-only: the TEST dataset on in-memory H2, so the same fixture can be compared across engines.
+spring:
+  datasource:
+    url: jdbc:h2:mem:erd-verify;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  flyway:
+    locations: classpath:db/migration,classpath:db/fixtures/test
+erd:
+  environment: verify-h2
+  expected-database: H2
+  dataset-id: synthetic-test-v1

@@ -1,0 +1,52 @@
+# Local demo infrastructure. Synthetic data and throwaway credentials only; never point at real databases.
+#
+#   docker compose up -d postgres-dev backend      # backend on :8080, dev profile, synthetic-dev-v1
+#   docker compose up -d postgres-test             # isolated equity_test on :5434 for `mvn verify -Ppostgres`
+#
+# The local profile (H2 in-memory) needs no containers: `cd backend && ./mvnw spring-boot:run`.
+name: equity-research-demo
+
+services:
+  postgres-dev:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: equity_dev
+      POSTGRES_USER: erd_dev
+      POSTGRES_PASSWORD: erd_dev_local_only
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [pgdata-dev:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erd_dev -d equity_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Disposable: tmpfs, so every `up` starts empty and Flyway re-seeds synthetic-test-v1.
+  postgres-test:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: equity_test
+      POSTGRES_USER: erd_test
+      POSTGRES_PASSWORD: erd_test_local_only
+    ports: ["127.0.0.1:5434:5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erd_test -d equity_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      ERD_DB_URL: jdbc:postgresql://postgres-dev:5432/equity_dev
+      ERD_DB_USER: erd_dev
+      ERD_DB_PASSWORD: erd_dev_local_only
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      postgres-dev:
+        condition: service_healthy
+
+volumes:
+  pgdata-dev:

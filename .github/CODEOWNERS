@@ -1,0 +1,11 @@
+# Replace @OWNER with the GitHub user or team that must review changes to the delivery pipeline.
+# Effective only with a branch ruleset that requires "review from Code Owners" (docs/repository-setup.md).
+*                                   @OWNER
+/.github/                           @OWNER
+/scripts/                           @OWNER
+/api/                               @OWNER
+/backend/pom.xml                    @OWNER
+/backend/src/main/resources/        @OWNER
+/backend/src/main/java/com/example/equity/db/ @OWNER
+/frontend/package.json              @OWNER
+/frontend/package-lock.json         @OWNER

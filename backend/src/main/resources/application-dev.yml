@@ -1,0 +1,15 @@
+# Shared-looking dev environment backed by an isolated PostgreSQL container (docker compose: postgres-dev).
+# No defaults: if ERD_DB_URL/ERD_DB_USER/ERD_DB_PASSWORD are missing, startup fails instead of falling back.
+spring:
+  datasource:
+    url: ${ERD_DB_URL}
+    username: ${ERD_DB_USER}
+    password: ${ERD_DB_PASSWORD}
+  flyway:
+    locations: classpath:db/migration,classpath:db/fixtures/dev
+erd:
+  environment: dev
+  expected-database: PostgreSQL
+  dataset-id: synthetic-dev-v1
+  expected-database-name: equity_dev
+  allowed-jdbc-hosts: [localhost, 127.0.0.1, postgres-dev]

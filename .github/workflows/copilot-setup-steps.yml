@@ -1,0 +1,78 @@
+name: Copilot Setup Steps
+
+# Prepares the GitHub Actions environment for GitHub Copilot cloud agent sessions that run on
+# **Actions** (not the default Cloud sandbox; see docs/copilot-cloud-agent-demo.md). It only takes
+# effect from the default branch. Runs on its own when changed, and manually from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/copilot-setup-steps.yml]
+  pull_request:
+    paths: [.github/workflows/copilot-setup-steps.yml]
+
+jobs:
+  # The job MUST be named `copilot-setup-steps`. Only steps, permissions, runs-on, services,
+  # snapshot and timeout-minutes (max 59) are honoured by Copilot.
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read # Copilot receives its own token; setup only needs to clone.
+
+    services:
+      # Isolated, disposable PostgreSQL for this session only. Synthetic data, throwaway credentials,
+      # reachable only from this runner. There is no route to any shared or production database.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: equity_test
+          POSTGRES_USER: erd_test
+          POSTGRES_PASSWORD: erd_test_ci_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U erd_test -d equity_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Expose the isolated test database to later steps (the agent)
+        run: |
+          {
+            echo "ERD_TEST_DB_URL=jdbc:postgresql://localhost:5432/equity_test"
+            echo "ERD_TEST_DB_USER=erd_test"
+            echo "ERD_TEST_DB_PASSWORD=erd_test_ci_only"
+          } >> "$GITHUB_ENV"
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Resolve backend dependencies and compile
+        working-directory: backend
+        run: ./mvnw -B -ntp test-compile
+
+      - name: Smoke check - contract lint and generated types in sync
+        working-directory: frontend
+        run: npm run contract:lint && npm run contract:check
+
+      - name: Seed synthetic-test-v1 into PostgreSQL and smoke-test it (PostgreSQL scenario suite)
+        working-directory: backend
+        run: ./mvnw -B -ntp verify -Ppostgres

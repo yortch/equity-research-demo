@@ -1,0 +1,35 @@
+name: Agent-ready story
+description: A well-defined story that an agent (gh-aw or Copilot cloud agent) can implement and a human will review.
+title: "Story: "
+labels: [story]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Synthetic data only. A maintainer adds `agent-ready` (gh-aw path) **or** assigns Copilot
+        (cloud agent path) once the story is complete. Never both on the same issue.
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      placeholder: As an analyst, I want ..., so that ...
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: Contract changes (api/openapi.yaml)
+      description: New/changed parameters, fields, errors and their exact semantics (formats, rounding, ordering, ties).
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Concrete requests and expected results against the synthetic-test-v1 dataset, including edge cases and errors.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
