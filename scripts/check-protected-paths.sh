@@ -3,8 +3,10 @@
 #   scripts/check-protected-paths.sh <base-ref> [<head-ref>]
 # Used for agent-authored changes (gh-aw validate job, CI on Copilot cloud agent PRs). Humans changing
 # these files go through CODEOWNERS review instead.
+# Operates on the git repository containing the current directory, not on the script's location, so a
+# trusted copy taken from the base commit (e.g. in $RUNNER_TEMP) checks the candidate checkout.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(git rev-parse --show-toplevel)"
 BASE="${1:?usage: check-protected-paths.sh <base-ref> [<head-ref>]}"
 HEAD="${2:-HEAD}"
 
