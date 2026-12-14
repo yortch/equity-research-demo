@@ -1,4 +1,6 @@
-# Local demo infrastructure. Synthetic data and throwaway credentials only; never point at real databases.
+# Local demo infrastructure. Synthetic data only; never point at real databases.
+# Passwords are not stored in the repository. Create a git-ignored .env once (see README):
+#   printf 'ERD_DEV_DB_PASSWORD=%s\nERD_TEST_DB_PASSWORD=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > .env
 #
 #   docker compose up -d postgres-dev backend      # backend on :8080, dev profile, synthetic-dev-v1
 #   docker compose up -d postgres-test             # isolated equity_test on :5434 for `mvn verify -Ppostgres`
@@ -12,7 +14,7 @@ services:
     environment:
       POSTGRES_DB: equity_dev
       POSTGRES_USER: erd_dev
-      POSTGRES_PASSWORD: erd_dev_local_only
+      POSTGRES_PASSWORD: ${ERD_DEV_DB_PASSWORD:?set ERD_DEV_DB_PASSWORD in .env (see README)}
     ports: ["127.0.0.1:5433:5432"]
     volumes: [pgdata-dev:/var/lib/postgresql/data]
     healthcheck:
@@ -27,7 +29,7 @@ services:
     environment:
       POSTGRES_DB: equity_test
       POSTGRES_USER: erd_test
-      POSTGRES_PASSWORD: erd_test_local_only
+      POSTGRES_PASSWORD: ${ERD_TEST_DB_PASSWORD:?set ERD_TEST_DB_PASSWORD in .env (see README)}
     ports: ["127.0.0.1:5434:5432"]
     tmpfs: [/var/lib/postgresql/data]
     healthcheck:
@@ -42,7 +44,7 @@ services:
       SPRING_PROFILES_ACTIVE: dev
       ERD_DB_URL: jdbc:postgresql://postgres-dev:5432/equity_dev
       ERD_DB_USER: erd_dev
-      ERD_DB_PASSWORD: erd_dev_local_only
+      ERD_DB_PASSWORD: ${ERD_DEV_DB_PASSWORD:?set ERD_DEV_DB_PASSWORD in .env (see README)}
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       postgres-dev:

@@ -37,11 +37,19 @@ To point the UI at another backend, start it with `VITE_API_PROXY_TARGET=http://
 
 ## Dev environment (PostgreSQL, dataset synthetic-dev-v1)
 
+No database passwords are stored in this repository. Generate local ones once, into the git-ignored
+`.env` file that Docker Compose reads:
+
+```bash
+printf 'ERD_DEV_DB_PASSWORD=%s\nERD_TEST_DB_PASSWORD=%s\n' "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > .env
+set -a; . ./.env; set +a                           # load them into your shell too
+```
+
 ```bash
 docker compose up -d postgres-dev                  # 127.0.0.1:5433, database equity_dev
 cd backend
 SPRING_PROFILES_ACTIVE=dev ERD_DB_URL=jdbc:postgresql://localhost:5433/equity_dev \
-  ERD_DB_USER=erd_dev ERD_DB_PASSWORD=erd_dev_local_only ./mvnw spring-boot:run
+  ERD_DB_USER=erd_dev ERD_DB_PASSWORD="$ERD_DEV_DB_PASSWORD" ./mvnw spring-boot:run
 # or run everything in containers:  docker compose up --build backend   (backend on 127.0.0.1:8080)
 ```
 
@@ -53,7 +61,10 @@ cd backend && ./mvnw verify                                        # unit tests 
 
 docker compose up -d postgres-test                                 # disposable: tmpfs, 127.0.0.1:5434
 cd backend && ERD_TEST_DB_URL=jdbc:postgresql://localhost:5434/equity_test \
-  ERD_TEST_DB_USER=erd_test ERD_TEST_DB_PASSWORD=erd_test_local_only ./mvnw verify -Ppostgres
+  ERD_TEST_DB_USER=erd_test ./mvnw verify -Ppostgres               # ERD_TEST_DB_PASSWORD comes from .env
+
+# or, without Compose: a throwaway container with a random password, as CI uses
+eval "$(scripts/start-test-postgres.sh)" && (cd backend && ./mvnw verify -Ppostgres)
 
 ERD_TEST_DB_URL=... ERD_TEST_DB_USER=... ERD_TEST_DB_PASSWORD=... scripts/validate.sh   # the full gate used by CI and gh-aw
 ```

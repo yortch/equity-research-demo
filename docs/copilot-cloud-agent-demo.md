@@ -15,7 +15,7 @@ Checked against GitHub Docs in December 2026:
 | File | Purpose |
 |---|---|
 | `.github/copilot-instructions.md` | Contract-first workflow, H2 and PostgreSQL test commands, protected files, PR expectations |
-| `.github/workflows/copilot-setup-steps.yml` | Single `copilot-setup-steps` job. Java 21 (Temurin) and Maven cache, Node 24 and `npm ci`, `./mvnw test-compile`, contract lint and type check, an isolated **PostgreSQL 17 service** seeded with `synthetic-test-v1` by running `./mvnw verify -Ppostgres`. Exports `ERD_TEST_DB_*` for the agent |
+| `.github/workflows/copilot-setup-steps.yml` | Single `copilot-setup-steps` job. Java 21 (Temurin) and Maven cache, Node 24 and `npm ci`, `./mvnw test-compile`, contract lint and type check, an isolated, disposable **PostgreSQL 17** container (random per-session password, `scripts/start-test-postgres.sh`) seeded with `synthetic-test-v1` by running `./mvnw verify -Ppostgres`. Exports `ERD_TEST_DB_*` for the agent |
 | `docs/demo-issues/minimum-upside-filter.md` | Ready-to-file story with acceptance criteria and edge cases. Deliberately **not implemented** |
 | `.github/ISSUE_TEMPLATE/agent-story.yml` | Issue form for further stories |
 | `.github/workflows/ci.yml` | Required `CI gate`, including *Agent guardrails* for `copilot/` branches |
@@ -29,14 +29,14 @@ Checked against GitHub Docs in December 2026:
 3. **Session environment: choose *GitHub Actions*.**
    * Sessions can run in GitHub's default **Cloud** sandbox or on **Actions**, chosen when a session
      starts.
-   * `copilot-setup-steps.yml`, and therefore Java 21, the PostgreSQL service and `ERD_TEST_DB_*`,
+   * `copilot-setup-steps.yml`, and therefore Java 21, the disposable PostgreSQL and `ERD_TEST_DB_*`,
      applies **only to Actions sessions**.
    * In a Cloud sandbox session the PostgreSQL build fails by design. The instructions tell the agent
      to report that instead of working around it, and CI still verifies PostgreSQL.
 4. **Internet access (firewall):** *Settings → Copilot → Cloud agent → Internet access*.
    * Keep the firewall **on** with the **recommended allowlist**, which covers Maven Central and the
      npm registry. Do not disable it.
-   * The firewall governs the agent's own processes, not the setup steps. The PostgreSQL service is
+   * The firewall governs the agent's own processes, not the setup steps. The disposable PostgreSQL is
      `localhost:5432` on the same runner.
    * If something is blocked, the agent adds a warning to the PR body. Add only the specific host.
 5. Run *Actions → Copilot Setup Steps → Run workflow* once on `main` and confirm that it is green. This
@@ -79,7 +79,7 @@ Checked against GitHub Docs in December 2026:
 |---|---|---|
 | Trigger | Assign the issue to Copilot, or use the agents panel or `@copilot` | `agent-ready` label added by an admin or maintainer |
 | Where it runs | GitHub-hosted session, in the Cloud sandbox (default) or on Actions | Your Actions workflow, defined in `implement-story.md` and the lock file |
-| PostgreSQL during agent work | Yes, on Actions, via the setup-steps service | No. Verified afterwards in the deterministic `validate` job |
+| PostgreSQL during agent work | Yes, on Actions, via the setup-steps PostgreSQL container | No. Verified afterwards in the deterministic `validate` job |
 | When the PR appears | Draft opened **immediately**, before validation | Draft opened **only after** `validate` passes |
 | Pre-publication deterministic gate | None. CI runs only after a human approves the workflow run, and the ruleset blocks merge | `safe_outputs` `needs: validate` |
 | Iteration | Conversational, through `@copilot` review comments | Re-run by removing and re-adding the label (new run) |
@@ -104,6 +104,6 @@ Checked against GitHub Docs in December 2026:
   and its commands were run locally against PostgreSQL 17. Two things are documented but were not
   observed:
   * that `GITHUB_ENV` values from setup steps reach the agent's shell;
-  * that the agent can reach the `localhost:5432` service under the firewall.
+  * that the agent can reach the `localhost:5432` database under the firewall.
 
   Step 5 of the prerequisites, plus one trial session, should be done before a live audience.

@@ -58,22 +58,6 @@ jobs:
     name: Backend (PostgreSQL)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      # Disposable, isolated service container; synthetic-test-v1 is seeded by Flyway during the tests.
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_DB: equity_test
-          POSTGRES_USER: erd_test
-          POSTGRES_PASSWORD: erd_test_ci_only
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U erd_test -d equity_test"
-          --health-interval 2s --health-timeout 3s --health-retries 30
-    env:
-      ERD_TEST_DB_URL: jdbc:postgresql://localhost:5432/equity_test
-      ERD_TEST_DB_USER: erd_test
-      ERD_TEST_DB_PASSWORD: erd_test_ci_only
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,6 +67,9 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      # Disposable, isolated container with a random per-run password; Flyway seeds synthetic-test-v1.
+      - name: Start disposable PostgreSQL
+        run: scripts/start-test-postgres.sh
       - run: ./mvnw -B -ntp verify -Ppostgres
         working-directory: backend
 

@@ -32,7 +32,7 @@ external databases or services.
 * Backend on PostgreSQL: `cd backend && ./mvnw -B verify -Ppostgres`
   * In Copilot cloud agent sessions on GitHub Actions, `ERD_TEST_DB_URL`, `ERD_TEST_DB_USER` and
     `ERD_TEST_DB_PASSWORD` are already set by `copilot-setup-steps.yml`. They point at a disposable
-    PostgreSQL service on `localhost:5432/equity_test`.
+    PostgreSQL container on `localhost:5432/equity_test` with a random per-session password.
   * If they are missing (for example in a Cloud sandbox session), or the database is unreachable, the
     build **fails by design**. Do not work around it. Say in the pull request that PostgreSQL was not
     verified in the session; CI verifies it.

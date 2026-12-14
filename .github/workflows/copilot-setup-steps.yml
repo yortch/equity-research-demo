@@ -12,26 +12,13 @@ on:
 
 jobs:
   # The job MUST be named `copilot-setup-steps`. Only steps, permissions, runs-on, services,
-  # snapshot and timeout-minutes (max 59) are honoured by Copilot.
+  # snapshot and timeout-minutes (max 59) are honoured by Copilot. PostgreSQL is started by a step
+  # (not `services:`) so that its password can be generated per session.
   copilot-setup-steps:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read # Copilot receives its own token; setup only needs to clone.
-
-    services:
-      # Isolated, disposable PostgreSQL for this session only. Synthetic data, throwaway credentials,
-      # reachable only from this runner. There is no route to any shared or production database.
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_DB: equity_test
-          POSTGRES_USER: erd_test
-          POSTGRES_PASSWORD: erd_test_ci_only
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U erd_test -d equity_test"
-          --health-interval 2s --health-timeout 3s --health-retries 30
 
     steps:
       - name: Checkout
@@ -53,13 +40,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Expose the isolated test database to later steps (the agent)
-        run: |
-          {
-            echo "ERD_TEST_DB_URL=jdbc:postgresql://localhost:5432/equity_test"
-            echo "ERD_TEST_DB_USER=erd_test"
-            echo "ERD_TEST_DB_PASSWORD=erd_test_ci_only"
-          } >> "$GITHUB_ENV"
+      # Isolated, disposable PostgreSQL for this session only: synthetic data, random per-session password
+      # (never stored in the repository), bound to 127.0.0.1, tmpfs. No route to any shared or production
+      # database. Exports ERD_TEST_DB_* to later steps and the agent.
+      - name: Start disposable PostgreSQL (synthetic test dataset)
+        run: scripts/start-test-postgres.sh
 
       - name: Install frontend dependencies
         working-directory: frontend

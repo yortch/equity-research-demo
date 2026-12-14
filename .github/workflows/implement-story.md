@@ -80,23 +80,12 @@ jobs:
         if: steps.apply.outputs.has_patch == 'true'
         with:
           node-version: "24"
-      - name: Start isolated, disposable PostgreSQL (synthetic test dataset only)
+      # scripts/ is unchanged by the agent at this point (protected-path check above).
+      - name: Start isolated, disposable PostgreSQL (synthetic test dataset, random password)
         if: steps.apply.outputs.has_patch == 'true'
-        run: |
-          docker run -d --name erd-postgres-test -p 127.0.0.1:5432:5432 \
-            -e POSTGRES_DB=equity_test -e POSTGRES_USER=erd_test -e POSTGRES_PASSWORD=erd_test_ci_only \
-            --tmpfs /var/lib/postgresql/data postgres:17-alpine
-          for i in $(seq 1 30); do
-            docker exec erd-postgres-test pg_isready -U erd_test -d equity_test && exit 0
-            sleep 2
-          done
-          echo "::error::PostgreSQL did not become ready" && exit 1
+        run: scripts/start-test-postgres.sh
       - name: Full deterministic gate (contract, backend on H2 and PostgreSQL, frontend)
         if: steps.apply.outputs.has_patch == 'true'
-        env:
-          ERD_TEST_DB_URL: jdbc:postgresql://localhost:5432/equity_test
-          ERD_TEST_DB_USER: erd_test
-          ERD_TEST_DB_PASSWORD: erd_test_ci_only
         run: scripts/validate.sh
   safe_outputs:
     needs: [validate]

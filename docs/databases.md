@@ -45,11 +45,13 @@ with `./mvnw verify -Derd.golden.update=true` and review the diff.
 With Docker:
 
 ```bash
-docker compose up -d postgres-test
-cd backend
-ERD_TEST_DB_URL=jdbc:postgresql://localhost:5434/equity_test \
-ERD_TEST_DB_USER=erd_test ERD_TEST_DB_PASSWORD=erd_test_local_only ./mvnw verify -Ppostgres
+eval "$(scripts/start-test-postgres.sh)"      # 127.0.0.1:5432, tmpfs, random password; exports ERD_TEST_DB_*
+cd backend && ./mvnw verify -Ppostgres
 ```
+
+CI, the gh-aw `validate` job and Copilot setup steps use the same script, so no database password is
+stored in the repository. Docker Compose (`postgres-test` on port 5434) reads its password from the
+git-ignored `.env` file; see the README.
 
 Without Docker, use any disposable local PostgreSQL 17 with a database named `equity_test`. This
 repository was verified that way, with Homebrew `postgresql@17` on port 55432.
