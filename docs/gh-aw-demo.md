@@ -75,6 +75,12 @@ Duplicate runs are avoided in three ways:
   and on failure the `e2e-report` artifact with traces. The agent writes the PR body before validation,
   so it cannot embed those screenshots; link the artifact instead. The network allowlist is unchanged:
   `@playwright/test` comes from npm, and browsers are only installed in `validate`.
+  * The compiled agent allowlist has 88 domains. It includes `repo.maven.apache.org`,
+    `repo1.maven.org` and `registry.npmjs.org`, so `./mvnw verify` and `npm ci` work in the sandbox.
+  * It deliberately excludes Playwright's browser CDNs and any database host.
+  * `npm ci` does not download browsers, because Playwright has no install scripts.
+  * `validate` is an ordinary Actions job outside the agent firewall, which is why it can pull
+    `postgres:17-alpine` and Chromium.
 * **A validation failure is silent on the issue.** If `validate` fails, `safe_outputs` is skipped
   entirely, so no comment is posted either. Look at the run, which shows a red X. This is safe
   failure: nothing is published.
@@ -83,5 +89,15 @@ Duplicate runs are avoided in three ways:
 * `actionlint` 1.7.12 reports 4 findings in the **compiler-generated** lock file: `concurrency.queue`,
   job `cache-mode`, and `job.workflow_ref` / `job.workflow_sha`. These are newer Actions features than
   actionlint's schema knows. `gh aw validate` passes. The hand-written workflows are actionlint-clean.
-* Not executed on GitHub here: the workflow has been compiled and statically validated only. The
-  first live run is part of the demo.
+* **Not executed on GitHub yet.** A live run needs the `COPILOT_GITHUB_TOKEN` secret and the
+  `agent-ready` label, and neither exists in the repository yet. What has been verified instead:
+  * The compiled lock's `validate` job has the intended step order, and `safe_outputs` requires
+    `needs.validate.result == 'success'`.
+  * The same commands run on GitHub-hosted runners in the CI *E2E (PostgreSQL)* job and in *Copilot
+    Setup Steps*: `scripts/start-test-postgres.sh`, `npx playwright install --with-deps chromium` and
+    `npm run e2e`.
+  * A local replay of the `validate` steps (format-patch, `git am` on a clean clone, the trusted
+    protected-path check, then `scripts/validate.sh` on PostgreSQL) gave:
+    * a valid new spec: passes, and its screenshot is produced;
+    * a failing spec: `validate` fails, so there is no PR;
+    * an edit to `playwright.config.ts`: blocked by the protected-path check.
