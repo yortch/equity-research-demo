@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react';
 import {
   DEFAULT_SORT,
+  RATINGS,
   getEnvironment,
   getHealth,
   listCompanies,
+  type CompanySummary,
   type ListCompaniesQuery,
 } from './api/client';
 import { CompanyDetailPanel } from './components/CompanyDetailPanel';
@@ -20,6 +22,19 @@ function toQuery(filters: FilterValues): ListCompaniesQuery {
   if (filters.rating) query.rating = filters.rating;
   if (filters.sort !== DEFAULT_SORT) query.sort = filters.sort;
   return query;
+}
+
+function RatingSummary({ items }: { items: CompanySummary[] }) {
+  const counts = { BUY: 0, HOLD: 0, SELL: 0 };
+  for (const item of items) counts[item.rating]++;
+
+  return (
+    <p className="result-count" aria-label="Rating breakdown">
+      {RATINGS.map((rating, index) => (
+        <span key={rating}>{index > 0 && ' '}{rating}: {counts[rating]}</span>
+      ))}
+    </p>
+  );
 }
 
 export default function App() {
@@ -53,23 +68,27 @@ export default function App() {
           {companies.status === 'error' && (
             <ErrorPanel error={companies.error} onRetry={retryCompanies} />
           )}
-          {companies.status === 'success' &&
-            (companies.data.items.length === 0 ? (
-              <p className="empty-state">No companies match these filters.</p>
-            ) : (
-              <>
-                <p className="result-count">
-                  Showing {companies.data.count} {companies.data.count === 1 ? 'company' : 'companies'}
-                </p>
-                <CoverageTable
-                  items={companies.data.items}
-                  sort={filters.sort}
-                  onSort={(sort) => setFilters((f) => ({ ...f, sort }))}
-                  selectedTicker={selectedTicker}
-                  onSelect={setSelectedTicker}
-                />
-              </>
-            ))}
+          {companies.status === 'success' && (
+            <>
+              <RatingSummary items={companies.data.items} />
+              {companies.data.items.length === 0 ? (
+                <p className="empty-state">No companies match these filters.</p>
+              ) : (
+                <>
+                  <p className="result-count">
+                    Showing {companies.data.count} {companies.data.count === 1 ? 'company' : 'companies'}
+                  </p>
+                  <CoverageTable
+                    items={companies.data.items}
+                    sort={filters.sort}
+                    onSort={(sort) => setFilters((f) => ({ ...f, sort }))}
+                    selectedTicker={selectedTicker}
+                    onSelect={setSelectedTicker}
+                  />
+                </>
+              )}
+            </>
+          )}
         </section>
 
         {selectedTicker && (
