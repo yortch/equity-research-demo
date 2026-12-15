@@ -17,6 +17,11 @@ frontend (React/Vite)  --/api-->  backend (Spring Boot)  --JDBC-->  H2 (local) |
   if it is stale. UI tests use the contract's own response examples as fixtures. The option lists for
   filters and sorting fail type-checking if they drift from the contract enums.
 
+* **End to end.** Playwright specs in `frontend/e2e/` drive the production frontend build. It is
+  proxied to the real backend jar on PostgreSQL (`test` profile, synthetic-test-v1). The specs save
+  named screenshots of key states, which CI uploads as `e2e-screenshots`. The harness
+  (`playwright.config.ts`) refuses to run without the test database or the jar.
+
 ## Deterministic semantics
 
 * Money is a JSON string with exactly two decimals, stored as `NUMERIC(12,2)`. It is always handled

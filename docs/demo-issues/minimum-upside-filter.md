@@ -53,6 +53,7 @@ with at least a minimum upside, sorted by upside**, so that I can focus on the m
 | 12 | Invalid `minUpside`: `` (empty), `abc`, `5.123`, `1e2`, `+5`, ` 5`, `-100.01`, `1000.01`, repeated parameter | `400 application/problem+json`, `code: INVALID_PARAMETER`, an `errors[]` entry with `parameter: "minUpside"`; other invalid parameters are still reported in the same response |
 | 13 | Existing behaviour | All existing scenarios still pass on H2 **and** PostgreSQL; the cross-engine golden file is regenerated and reviewed, with both engines matching it |
 | 14 | UI | Upside column shows `-18.48` with a minus sign; entering `abc` shows a validation message without calling the API; an empty result shows the existing "no companies match" state |
+| 15 | E2E evidence | New Playwright specs in `frontend/e2e/` cover rows 4, 5 and 14 in the UI (TEST dataset on PostgreSQL) and pass in CI (`E2E (PostgreSQL)`, part of `CI gate`). They capture named screenshots with `capture(...)`, for example `upside-sorted-desc` and `upside-invalid-input`. Before approval, the PR description shows the new behaviour: embedded screenshots, or a link to the `e2e-screenshots` artifact of the passing CI run for the PR head commit (the E2E job summary has the link) |
 
 ## Out of scope
 

@@ -29,6 +29,20 @@ body:
       description: Concrete requests and expected results against the synthetic-test-v1 dataset, including edge cases and errors.
     validations:
       required: true
+  - type: checkboxes
+    id: e2e-evidence
+    attributes:
+      label: End-to-end evidence (always part of the acceptance criteria)
+      description: >-
+        Playwright specs in frontend/e2e/ run against the real backend on PostgreSQL (synthetic-test-v1)
+        and capture named screenshots. CI uploads them as the `e2e-screenshots` artifact and links it in
+        the E2E job summary.
+      options:
+        - label: >-
+            New or updated E2E specs for this story pass in CI (`E2E (PostgreSQL)`, part of `CI gate`), and
+            before approval the PR description shows screenshots of the new behaviour from that passing run:
+            embedded images, or a link to the run's `e2e-screenshots` artifact for the PR head commit.
+          required: true
   - type: textarea
     id: out-of-scope
     attributes:

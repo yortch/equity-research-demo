@@ -84,9 +84,30 @@ jobs:
       - name: Start isolated, disposable PostgreSQL (synthetic test dataset, random password)
         if: steps.apply.outputs.has_patch == 'true'
         run: scripts/start-test-postgres.sh
-      - name: Full deterministic gate (contract, backend on H2 and PostgreSQL, frontend)
+      # package.json and the lockfile are protected, so these are the base commit's dependencies.
+      - name: Install Chromium for end-to-end tests
+        if: steps.apply.outputs.has_patch == 'true'
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Full deterministic gate (contract, backend on H2 and PostgreSQL, frontend, E2E)
         if: steps.apply.outputs.has_patch == 'true'
         run: scripts/validate.sh
+      - name: Upload E2E screenshots of the validated patch
+        if: steps.apply.outputs.has_patch == 'true' && success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-screenshots
+          path: frontend/e2e-artifacts/screenshots/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload E2E report and traces
+        if: steps.apply.outputs.has_patch == 'true' && failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: frontend/e2e-artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
   safe_outputs:
     needs: [validate]
     if: needs.validate.result == 'success'
@@ -116,22 +137,29 @@ equity-research app with **synthetic data only**. Read the issue with the GitHub
    and the frontend against the contract.
 2. Only change application code, tests, the contract, the generated `frontend/src/api/schema.d.ts`
    and docs. **Never** modify `.github/`, `scripts/`, `.gitattributes`, `api/redocly.yaml`, build files (`pom.xml`, `package.json`,
-   lockfiles), `application*.yml`, fixtures under `db/fixtures/`, existing Flyway migrations, or the
-   database guard. A deterministic job rejects such changes and no pull request will be created.
+   lockfiles), `application*.yml`, fixtures under `db/fixtures/`, existing Flyway migrations, the
+   database guard, or the E2E harness (`frontend/playwright.config.ts`, `frontend/tsconfig.json`,
+   `frontend/vite.config.ts`, `frontend/e2e/support/`). A deterministic job rejects such changes and no pull request will be created.
 3. Add tests for every acceptance criterion and edge case in the issue: backend scenarios in
    `backend/src/test/java/com/example/equity/ApiScenarios.java` (they run on H2 and on PostgreSQL)
-   and frontend tests next to the components. If you add requests to `GOLDEN_REQUESTS`, regenerate
+   and frontend tests next to the components. For user-visible behaviour, add or update Playwright
+   specs in `frontend/e2e/*.spec.ts` that call `capture(page, testInfo, '<kebab-name>')` at the key new
+   states (they run against PostgreSQL dataset synthetic-test-v1). If you add requests to `GOLDEN_REQUESTS`, regenerate
    the golden file with `./mvnw -B verify -Derd.golden.update=true` and review the diff.
 4. Validate before finishing: `cd backend && ./mvnw -B verify` and `cd frontend && npm run verify`.
-   You do **not** have database network access in this sandbox; PostgreSQL verification is performed
-   by the deterministic `validate` job after you finish, on an isolated PostgreSQL service container.
+   You do **not** have database network access in this sandbox, so you cannot run `npm run e2e`; run
+   `npm run typecheck` to check the specs. PostgreSQL verification and the E2E suite are performed by the
+   deterministic `validate` job after you finish, on an isolated PostgreSQL container; it uploads the
+   screenshots as the `e2e-screenshots` artifact of this workflow run.
 5. There are no production systems, credentials or real data. Do not try to reach any.
 
 ## Output
 
 If the work is complete and local validation passes, create exactly one pull request with the
 `create-pull-request` safe output. Title: a short imperative summary. Body: `Closes #${{ github.event.issue.number }}`,
-a summary, how each acceptance criterion is tested, and anything a reviewer should check.
+a summary, how each acceptance criterion is tested (including the E2E specs and screenshot names), and
+anything a reviewer should check. State that screenshots are in the `e2e-screenshots` artifact of this
+workflow run and of the PR's CI run.
 
 If the story is ambiguous or you could not make validation pass, do not create a pull request; instead
 post one `add-comment` on the issue explaining what is blocking.

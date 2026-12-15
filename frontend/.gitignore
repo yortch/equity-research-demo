@@ -2,3 +2,4 @@ node_modules/
 dist/
 .contract-check/
 *.tsbuildinfo
+e2e-artifacts/

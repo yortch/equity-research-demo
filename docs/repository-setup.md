@@ -41,7 +41,7 @@ the default branch.
     * **Require conversation resolution before merging.**
   * **Require status checks to pass:**
     * Add **`CI gate`**, from workflow *CI*. It fails unless contract and frontend, backend on H2,
-      backend on PostgreSQL, the gh-aw lock freshness check and (for agent PRs) the agent guardrails
+      backend on PostgreSQL, E2E on PostgreSQL, the gh-aw lock freshness check and (for agent PRs) the agent guardrails
       all succeed.
     * Enable **Require branches to be up to date before merging**.
   * Optionally, **Require linear history**.
@@ -79,7 +79,7 @@ With a single-maintainer repository you therefore need a second human reviewer.
 | Guarantee | Enforced by | Holds only if |
 |---|---|---|
 | Human approval before merge; no automated merge | Ruleset (section 3) | Ruleset active with an empty bypass list |
-| CI green on H2 **and** PostgreSQL before merge | Ruleset required check `CI gate` | Same as above |
+| CI green on H2 **and** PostgreSQL, including E2E, before merge | Ruleset required check `CI gate` | Same as above |
 | gh-aw PR only after deterministic validation | `safe_outputs` `needs: validate` in the compiled lock file | Lock file is not edited by hand; CI fails if it is stale |
 | Agents cannot change pipeline, gate, build, config or fixtures | `scripts/check-protected-paths.sh` in the gh-aw `validate` job and CI `Agent guardrails`, plus gh-aw `protected-files: blocked` | PR is identifiable as an agent PR (branch `copilot/`, author Copilot, or label `agent-generated`); Code Owner review covers the rest |
 | No access to production data | No credentials or production hosts exist anywhere; database allowlists in config and the Maven enforcer | Nobody adds secrets or hosts. CODEOWNERS covers config |

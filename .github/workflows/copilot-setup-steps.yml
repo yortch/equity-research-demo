@@ -46,9 +46,9 @@ jobs:
       - name: Start disposable PostgreSQL (synthetic test dataset)
         run: scripts/start-test-postgres.sh
 
-      - name: Install frontend dependencies
+      - name: Install frontend dependencies and Chromium (for E2E and screenshots)
         working-directory: frontend
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
 
       - name: Resolve backend dependencies and compile
         working-directory: backend
@@ -61,3 +61,7 @@ jobs:
       - name: Seed synthetic-test-v1 into PostgreSQL and smoke-test it (PostgreSQL scenario suite)
         working-directory: backend
         run: ./mvnw -B -ntp verify -Ppostgres
+
+      - name: Smoke check - E2E on PostgreSQL (uses the jar built above)
+        working-directory: frontend
+        run: npm run e2e

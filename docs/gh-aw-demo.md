@@ -24,7 +24,8 @@ issue labeled agent-ready (by an admin or maintainer)
  └─ validate         DETERMINISTIC, no AI. Clean checkout of the base commit, then git am of the agent patch:
  │                     1. trusted base copy of scripts/check-protected-paths.sh
  │                     2. disposable postgres:17-alpine container (synthetic test data)
- │                     3. scripts/validate.sh: contract lint and types, backend on H2, backend on PostgreSQL, frontend
+ │                     3. scripts/validate.sh: contract lint and types, backend on H2, backend on PostgreSQL, frontend, E2E (Chromium)
+ │                     4. uploads E2E screenshots as the `e2e-screenshots` artifact of the run
  │                   Fails closed if a PR was requested but no patch exists.
  └─ safe_outputs     needs: validate, if validate == success
  │                   → draft PR "[agent] …", label agent-generated (max 1, protected files blocked)
@@ -55,7 +56,9 @@ Duplicate runs are avoided in three ways:
 2. As a maintainer, add the label **`agent-ready`**.
 3. In the Actions tab, open *Implement story*. Walk through the jobs, the agent log, and the
    **validate** job output: protected paths, then H2, then PostgreSQL.
-4. A draft PR `[agent] …` appears. Mark it ready, let CI run, review it (Code Owner), and merge.
+4. A draft PR `[agent] …` appears. Mark it ready, let CI run, and review it (Code Owner). Link the
+   `e2e-screenshots` artifact from the `validate` job or the PR's CI run in the PR description, to meet
+   the E2E-evidence criterion. Then merge.
 5. Optional failure demos:
    * Ask in the issue for a change to `scripts/validate.sh`. The agent should refuse; if it does not,
      `validate` fails and **no PR** is created.
@@ -67,6 +70,11 @@ Duplicate runs are avoided in three ways:
   compiler rejects them), and the agent's network is allowlisted. The agent therefore only runs H2
   locally. PostgreSQL is verified deterministically afterwards in `validate`. The agent cannot see that
   result and iterate on it.
+* **The agent cannot run E2E.** E2E needs PostgreSQL, which the agent sandbox does not have. The agent
+  writes or updates specs and type-checks them. The `validate` job runs them and uploads screenshots,
+  and on failure the `e2e-report` artifact with traces. The agent writes the PR body before validation,
+  so it cannot embed those screenshots; link the artifact instead. The network allowlist is unchanged:
+  `@playwright/test` comes from npm, and browsers are only installed in `validate`.
 * **A validation failure is silent on the issue.** If `validate` fails, `safe_outputs` is skipped
   entirely, so no comment is posted either. Look at the run, which shows a red X. This is safe
   failure: nothing is published.

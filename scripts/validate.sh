@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deterministic validation gate. Used by CI, by the gh-aw `validate` job and locally.
 #
-#   scripts/validate.sh            # full gate: contract + backend on H2 AND PostgreSQL + frontend
+#   scripts/validate.sh            # full gate: contract + backend on H2 AND PostgreSQL + frontend + E2E
 #   scripts/validate.sh --h2-only  # local convenience ONLY; prints a warning and is never used by CI
 #
 # PostgreSQL verification needs ERD_TEST_DB_URL / ERD_TEST_DB_USER / ERD_TEST_DB_PASSWORD pointing at a
@@ -34,6 +34,15 @@ fi
 
 step "Frontend typecheck, tests and build"
 (cd frontend && npm run verify)
+
+if $H2_ONLY; then
+  echo "WARNING: --h2-only: end-to-end tests were NOT run (they need PostgreSQL)." >&2
+else
+  # Real backend jar (built by `verify` above) on PostgreSQL + production frontend build, in Chromium.
+  # Needs `npx playwright install chromium` once; a missing browser fails the gate.
+  step "End-to-end tests (Playwright) on PostgreSQL"
+  (cd frontend && npm run e2e)
+fi
 
 echo
 echo "Validation passed$($H2_ONLY && echo ' (H2 only - NOT a complete gate)')."

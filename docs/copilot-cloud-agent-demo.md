@@ -15,7 +15,7 @@ Checked against GitHub Docs in December 2026:
 | File | Purpose |
 |---|---|
 | `.github/copilot-instructions.md` | Contract-first workflow, H2 and PostgreSQL test commands, protected files, PR expectations |
-| `.github/workflows/copilot-setup-steps.yml` | Single `copilot-setup-steps` job. Java 21 (Temurin) and Maven cache, Node 24 and `npm ci`, `./mvnw test-compile`, contract lint and type check, an isolated, disposable **PostgreSQL 17** container (random per-session password, `scripts/start-test-postgres.sh`) seeded with `synthetic-test-v1` by running `./mvnw verify -Ppostgres`. Exports `ERD_TEST_DB_*` for the agent |
+| `.github/workflows/copilot-setup-steps.yml` | Single `copilot-setup-steps` job. Java 21 (Temurin) and Maven cache, Node 24 and `npm ci`, `./mvnw test-compile`, contract lint and type check, an isolated, disposable **PostgreSQL 17** container (random per-session password, `scripts/start-test-postgres.sh`) seeded with `synthetic-test-v1` by running `./mvnw verify -Ppostgres`, Chromium, and an E2E smoke run (`npm run e2e`). Exports `ERD_TEST_DB_*` for the agent |
 | `docs/demo-issues/minimum-upside-filter.md` | Ready-to-file story with acceptance criteria and edge cases. Deliberately **not implemented** |
 | `.github/ISSUE_TEMPLATE/agent-story.yml` | Issue form for further stories |
 | `.github/workflows/ci.yml` | Required `CI gate`, including *Agent guardrails* for `copilot/` branches |
@@ -63,10 +63,14 @@ Checked against GitHub Docs in December 2026:
 5. **Authorize CI.** Workflows do **not** run on Copilot pushes until a user with write access clicks
    **Approve and run workflows** in the PR. First check that the diff does not touch protected files,
    since this runs CI with the PR's code. Then:
-   * `CI gate` runs: contract and frontend, backend on H2, backend on **PostgreSQL**, gh-aw lock
-     freshness and **Agent guardrails**.
+   * `CI gate` runs: contract and frontend, backend on H2, backend on **PostgreSQL**, **E2E** on
+     PostgreSQL, gh-aw lock freshness and **Agent guardrails**.
+   * The *E2E (PostgreSQL)* job summary links the `e2e-screenshots` artifact for the head commit.
+     Paste that link into the PR description, or ask `@copilot` to, if the agent did not already
+     embed screenshots.
    * Agent guardrails rejects any change to protected paths using the trusted base-commit script.
-6. **Review.** Use the acceptance-criteria checklist in the issue. Request changes with `@copilot`
+6. **Review.** Use the acceptance-criteria checklist in the issue, including the E2E-evidence
+   criterion: screenshots of the new behaviour from a passing run. Request changes with `@copilot`
    comments; each push needs another *Approve and run workflows*. When satisfied, choose *Ready for
    review*.
 7. **Merge.** The ruleset requires the `CI gate` check and a Code Owner approval from a human other
@@ -86,6 +90,19 @@ Checked against GitHub Docs in December 2026:
 | Write access | Pushes only to its `copilot/` branch | The agent has none; only the `safe_outputs` job writes |
 | Protected files | Instructions, then CI *Agent guardrails* and CODEOWNERS | gh-aw `protected-files: blocked`, the `validate` job, then CI |
 | Cost | Copilot premium requests and Actions minutes | Copilot requests (`COPILOT_GITHUB_TOKEN`) and Actions minutes |
+
+## Screenshots in the PR
+
+* The setup steps install Chromium and run the E2E suite once, so the agent can run `npm run e2e` against
+  PostgreSQL in Actions sessions. In a Cloud sandbox session it cannot, by design.
+* Copilot cloud agent has a built-in Playwright browser that can open apps on `localhost` and take
+  screenshots. GitHub documents that it can share them in its pull request. This is useful, but these
+  images come from the agent's browser, not from the deterministic E2E run.
+* Images produced by the E2E run, in `frontend/e2e-artifacts/screenshots/`, are **not** embedded
+  automatically. CI uploads them as the `e2e-screenshots` artifact, which is a zip download, and links
+  it in the job summary. The acceptance criterion is therefore met by embedded images **or** a link to
+  that artifact from the passing run. Because CI runs only after *Approve and run workflows*, the link
+  is usually added after CI passes.
 
 ## Known limitations
 

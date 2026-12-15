@@ -66,6 +66,11 @@ cd backend && ERD_TEST_DB_URL=jdbc:postgresql://localhost:5434/equity_test \
 # or, without Compose: a throwaway container with a random password, as CI uses
 eval "$(scripts/start-test-postgres.sh)" && (cd backend && ./mvnw verify -Ppostgres)
 
+# end-to-end (Playwright): real backend jar on PostgreSQL + production frontend build, in Chromium
+(cd frontend && npx playwright install chromium)                   # once
+(cd backend && ./mvnw -B package -DskipTests) && (cd frontend && npm run e2e)   # needs ERD_TEST_DB_*
+# screenshots: frontend/e2e-artifacts/screenshots/; HTML report: frontend/e2e-artifacts/report/
+
 ERD_TEST_DB_URL=... ERD_TEST_DB_USER=... ERD_TEST_DB_PASSWORD=... scripts/validate.sh   # the full gate used by CI and gh-aw
 ```
 

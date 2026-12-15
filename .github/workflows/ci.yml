@@ -116,10 +116,68 @@ jobs:
           fi
 
   # Single stable name to mark as required in the branch ruleset.
+  e2e:
+    name: E2E (PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Start disposable PostgreSQL
+        run: scripts/start-test-postgres.sh
+      - name: Build backend jar
+        run: ./mvnw -B -ntp package -DskipTests
+        working-directory: backend
+      - name: Install frontend dependencies and Chromium
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Run E2E (real backend on PostgreSQL + production frontend build)
+        run: npm run e2e
+        working-directory: frontend
+      - name: Upload screenshots of the passing run
+        id: screenshots
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-screenshots
+          path: frontend/e2e-artifacts/screenshots/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Link screenshots in the job summary
+        if: success()
+        env:
+          URL: ${{ steps.screenshots.outputs.artifact-url }}
+        run: |
+          {
+            echo "### E2E passed"
+            echo "Screenshots: [e2e-screenshots]($URL) (head commit \`${GITHUB_SHA}\`)"
+            echo
+            ls frontend/e2e-artifacts/screenshots | sed 's/^/- /'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload report and traces of the failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: frontend/e2e-artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
+
   ci-gate:
     name: CI gate
     if: always()
-    needs: [contract-and-frontend, backend-h2, backend-postgres, agent-guardrails, gh-aw-lock]
+    needs: [contract-and-frontend, backend-h2, backend-postgres, e2e, agent-guardrails, gh-aw-lock]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
