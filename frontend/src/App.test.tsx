@@ -13,6 +13,12 @@ async function findTable() {
   return screen.findByRole('table');
 }
 
+function expectRatingSummary(buy: number, hold: number, sell: number) {
+  expect(screen.getByLabelText('Rating breakdown')).toHaveTextContent(
+    `BUY: ${buy} HOLD: ${hold} SELL: ${sell}`,
+  );
+}
+
 describe('App against contract examples', () => {
   it('renders the coverage table from the default example with money strings verbatim', async () => {
     const { calls } = mockApi(defaultRoutes());
@@ -112,6 +118,66 @@ describe('App against contract examples', () => {
     render(<App />);
 
     expect(await screen.findByText('No companies match these filters.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expectRatingSummary(0, 0, 0);
+  });
+
+  it('updates rating counts with filtered responses and keeps them unchanged when sorted', async () => {
+    const user = userEvent.setup();
+    const mixed = contractExample('/api/v1/companies', 200, 'default');
+    const mixedList = mixed.body as CompanyList;
+    mixedList.items.push({ ...mixedList.items[0]!, ticker: 'SOLA', rating: 'SELL' });
+    mixedList.count = mixedList.items.length;
+    const sector = structuredClone(mixed);
+    const sectorList = sector.body as CompanyList;
+    sectorList.items = sectorList.items.filter((item) => item.sector === 'Industrials');
+    sectorList.count = sectorList.items.length;
+    const filtered = structuredClone(sector);
+    const filteredList = filtered.body as CompanyList;
+    filteredList.items = filteredList.items.filter((item) => item.rating === 'SELL');
+    filteredList.count = filteredList.items.length;
+    const { routes, calls } = mockApi({ ...defaultRoutes(), '/api/v1/companies': mixed });
+    render(<App />);
+
+    await findTable();
+    expectRatingSummary(1, 1, 1);
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4);
+
+    routes['/api/v1/companies'] = sector;
+    await user.selectOptions(screen.getByLabelText('Sector'), 'Industrials');
+    await waitFor(() => expectRatingSummary(1, 0, 1));
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3);
+
+    routes['/api/v1/companies'] = filtered;
+    await user.selectOptions(screen.getByLabelText('Rating'), 'SELL');
+    await waitFor(() => expectRatingSummary(0, 0, 1));
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
+    expect(within(screen.getByRole('table')).getByText('SOLA')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Sort by'), '-price');
+    await waitFor(() => expect(companyCalls(calls)).toHaveLength(4));
+    await findTable();
+    expectRatingSummary(0, 0, 1);
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2);
+  });
+
+  it('hides the summary while loading and after an error, even after a successful response', async () => {
+    const user = userEvent.setup();
+    const { routes, fetchMock } = mockApi(defaultRoutes());
+    render(<App />);
+    await findTable();
+    expectRatingSummary(1, 1, 0);
+
+    fetchMock.mockImplementationOnce(() => new Promise<Response>(() => {}));
+    await user.selectOptions(screen.getByLabelText('Sector'), 'Industrials');
+    expect(screen.getByText('Loading coverage…')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Rating breakdown')).not.toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+    routes['/api/v1/companies'] = new TypeError('Failed to fetch');
+    await user.selectOptions(screen.getByLabelText('Rating'), 'BUY');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Rating breakdown')).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
