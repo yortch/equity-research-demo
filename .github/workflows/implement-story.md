@@ -134,8 +134,15 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
+      issues: write
       pull-requests: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts
       - name: Link passing E2E evidence in the draft PR
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
@@ -187,6 +194,7 @@ jobs:
               throw new Error('The PR changed while linking evidence; verify the current head before approval.');
             }
             await core.summary.addLink('Passing E2E screenshots', url).write();
+            await require('./scripts/issue-evidence.cjs').agentic(github, context, saved, Number(ARTIFACT_ID));
 safe-outputs:
   create-pull-request:
     title-prefix: "[agent] "

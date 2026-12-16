@@ -30,7 +30,7 @@ issue labeled agent-ready (by an admin or maintainer)
  └─ safe_outputs     needs: validate, if validate == success
  │                   → draft PR "[agent] …", label agent-generated (max 1, protected files blocked)
  │                   or 1 issue comment when the agent reports a blocker
- └─ link_evidence    checks the draft PR head tree matches the tested patch, then adds the artifact link
+ └─ link_evidence    checks the tested tree, links the artifact on the draft and comments on the triggering issue
  └─ human review, CI gate and merge per the ruleset (docs/repository-setup.md). Never automatic.
 ```
 
@@ -94,6 +94,13 @@ Duplicate runs are avoided in three ways:
   `gh pr edit --attach` requires OAuth or a PAT, not the workflow's app token. gh-aw's `upload-asset`
   publishes agent-provided files to a repository branch; this workflow does not grant another
   credential or publish a new assets branch just to render images.
+* **Issue evidence.** After verifying the draft description and head, `link_evidence` checks the
+  artifact metadata against its own run and the triggering `agent-ready` issue. It adds the same
+  download link to one marked `github-actions[bot]` comment per PR. It uses only the trusted
+  event revision of `scripts/issue-evidence.cjs`, never the agent patch or screenshot contents.
+  The comment names the validated draft SHA; it is not proof of later PR CI. No browser images
+  are copied. A closed issue, changed draft, missing artifact or ambiguous bot comment fails the
+  publisher; an already-created draft is not rolled back. Check the job before review.
 * **A validation failure is silent on the issue.** If `validate` fails, `safe_outputs` is skipped
   entirely, so no comment is posted either. Look at the run, which shows a red X. This is safe
   failure: nothing is published.

@@ -91,7 +91,7 @@ Checked against GitHub Docs in December 2026:
 | Pre-publication deterministic gate | None. CI runs only after a human approves the workflow run, and the ruleset blocks merge | `safe_outputs` `needs: validate` |
 | PR screenshots | Agent instructed to embed browser captures after its E2E run; reviewers verify them and check the separate CI artifact | Workflow automatically links its passing validation artifact after checking the PR head tree; no inline images |
 | Iteration | Conversational, through `@copilot` review comments | Re-run by removing and re-adding the label (new run) |
-| Write access | Pushes only to its `copilot/` branch | The agent has none; `safe_outputs` opens the PR and `link_evidence` updates only its description |
+| Write access | Pushes to its `copilot/` branch; a separate default-branch job comments on the issue | The agent has none; `safe_outputs` opens the PR and `link_evidence` updates the PR description and issue evidence |
 | Protected files | Instructions, then CI *Agent guardrails* and CODEOWNERS | gh-aw `protected-files: blocked`, the `validate` job, then CI |
 | Cost | Copilot premium requests and Actions minutes | Copilot requests (`COPILOT_GITHUB_TOKEN`) and Actions minutes |
 
@@ -109,6 +109,28 @@ Checked against GitHub Docs in December 2026:
   reviewers still check CI and decide how to address the missing evidence before approval.
 
 ## Known limitations
+
+### Automatic issue evidence
+
+After a successful PR run of `ci.yml`, the default-branch **Publish Copilot issue evidence** workflow
+updates one `github-actions[bot]` comment per PR on its single open, same-repository closing issue.
+It needs a `copilot/` branch with the Copilot bot assigned, a matching current head, unchanged CI
+definition, passing guardrails, E2E and CI gate, and a unique unexpired screenshot artifact from
+the upload step in that CI attempt. It does not run the PR code or download the artifact. Human
+comments are never editing targets. A stale head, ambiguous issue or duplicate bot marker stops publication.
+
+Use `### Agent browser screenshots` and standalone Markdown images. The publisher accepts up to eight
+canonical GitHub attachment URLs that also appear as images in the rendered section. It copies no
+PR captions, external URLs or signed links. This checks references, not who took the images or what
+they depict. Reviewers still verify the images and the separate authenticated Playwright download.
+
+If the images are missing when CI finishes, the comment explicitly says so. Editing the PR body alone
+does not run the publisher. After adding images, use a fresh PR CI run (for example, mark the draft
+ready when appropriate) and approve it when required. The next successful run refreshes the same
+comment. A partial rerun without a fresh E2E upload is insufficient. The comment identifies the
+tested revision; old comments are not proof for later pushes. No approval or merge is automated.
+
+### Session limitations
 
 * The draft PR is public to repository readers before any validation. Validation happens at review
   time, not at publication time.

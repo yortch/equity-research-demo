@@ -82,6 +82,9 @@ For user-visible changes, use the evidence flow for your agent:
   states. Do not count the setup smoke run as testing your changes. The embedded images are separate
   browser captures, not the Playwright E2E artifact. If E2E, the browser, or embedding is unavailable,
   label the missing evidence and explain why; don't claim it passed or was embedded.
+  Use the exact heading `### Agent browser screenshots` and one standalone Markdown image per line
+  (`![State](https://github.com/user-attachments/assets/<uuid>)`). Include these before requesting
+  review. The issue publisher checks this section after approved CI passes; it never copies other text.
 * **gh-aw:** Describe the specs and `capture(...)` states; do not claim to have run E2E. The workflow
   links the deterministic validation artifact to the matching draft PR.
 
