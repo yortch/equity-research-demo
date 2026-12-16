@@ -35,6 +35,12 @@ cd frontend && npm ci && npm run dev           # http://localhost:5173 (proxies 
 
 To point the UI at another backend, start it with `VITE_API_PROXY_TARGET=http://localhost:18080 npm run dev`.
 
+`frontend/.npmrc` pins `https://registry.npmjs.org/`, and CI fails if the lockfile resolves from anywhere
+else (the gh-aw agent sandbox can only reach the public registry). Behind a private mirror, override it
+for your own installs without changing the files: `npm_config_registry=https://<mirror>/ npm ci`. npm's
+default `replace-registry-host=npmjs` fetches the same tarballs from the mirror and verifies their integrity.
+Don't commit lockfile changes made with a mirror configured; CI rejects mirror URLs.
+
 ## Dev environment (PostgreSQL, dataset synthetic-dev-v1)
 
 No database passwords are stored in this repository. Generate local ones once, into the git-ignored

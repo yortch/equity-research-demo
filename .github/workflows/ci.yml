@@ -29,8 +29,10 @@ jobs:
           node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Test issue evidence publication, agent retry provenance and shared story rules
-        run: node --test scripts/issue-evidence.test.cjs scripts/agent-retry.test.cjs scripts/story-rules.test.cjs
+      - name: Test issue evidence publication, agent retry provenance, shared story rules and npm registry check
+        run: node --test scripts/issue-evidence.test.cjs scripts/agent-retry.test.cjs scripts/story-rules.test.cjs scripts/check-npm-registry.test.cjs
+      - name: npm lockfiles resolve only from registry.npmjs.org (reachable from the gh-aw agent sandbox)
+        run: node scripts/check-npm-registry.cjs
       - name: Shared story rules in sync (custom agent copy and gh-aw import)
         run: node scripts/story-rules.cjs --check
       - run: npm ci --no-audit --no-fund

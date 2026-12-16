@@ -15,6 +15,9 @@ H2_ONLY=false
 
 step() { printf '\n==> %s\n' "$*"; }
 
+step "npm lockfiles resolve only from registry.npmjs.org"
+node scripts/check-npm-registry.cjs
+
 step "Frontend dependencies (npm ci)"
 (cd frontend && npm ci --no-audit --no-fund)
 

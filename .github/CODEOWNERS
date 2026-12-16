@@ -9,3 +9,4 @@
 /backend/src/main/java/com/example/equity/db/ @OWNER
 /frontend/package.json              @OWNER
 /frontend/package-lock.json         @OWNER
+/frontend/.npmrc                    @OWNER
