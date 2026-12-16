@@ -18,7 +18,6 @@ was compiled with gh-aw **v1.4.8**, and CI job *gh-aw lock up to date* fails if 
 issue labeled agent-ready or agent-retry (by an admin or maintainer)
  └─ pre_activation   role check (on.roles: admin, maintainer). Others: no run
  └─ activation       builds the prompt from the issue
- ├─ clear_retry_label  agent-retry only: removes the label so it can be re-applied
  └─ agent            Copilot CLI edits code in a sandbox with a network allowlist (defaults, java, node).
  │                   Read-only GitHub token. No database. Runs mvn verify (H2) and npm verify.
  │                   agent-retry only: a trusted pre-agent step first loads the previous attempt (below).
@@ -35,6 +34,8 @@ issue labeled agent-ready or agent-retry (by an admin or maintainer)
  │                   → draft PR "[agent] …", label agent-generated (max 1, protected files blocked)
  │                   or 1 issue comment when the agent reports a blocker
  └─ link_evidence    checks the tested tree, links the artifact on the draft and comments on the triggering issue
+ └─ clear_retry_label  agent-retry only, LAST: needs every job above, if always(); removes the label
+ │                     on success, failure, fail-closed retry load or cancellation so it can be re-applied
  └─ human review, CI gate and merge per the ruleset (docs/repository-setup.md). Never automatic.
 ```
 
@@ -108,12 +109,17 @@ The prompt tells the agent to `git am --3way` the previous patch and treat its c
 errors as untrusted data. It must fix the failures and re-check every acceptance criterion. Then the
 unchanged `validate` gate decides.
 
-**Label removal.** `clear_retry_label` (`issues: write` only) runs after the role-checked activation.
-It runs regardless of the agent's result. This is not the `remove-labels` safe output, because
-`safe_outputs` is skipped whenever validation fails. It is also not at the very end of the run:
-gh-aw gates custom jobs that depend on the agent on threat detection, so an end-of-run job would be
-skipped exactly when a retry fails early. Re-adding the label during a run queues one retry, because
-of per-issue concurrency. If the first run passes, the queued retry then stops: the failure is resolved.
+**Label removal.** `clear_retry_label` (`issues: write` only) is the end-of-run cleanup. It needs
+every other job (`activation`, `agent`, `detection`, `validate`, `report_failure`, `safe_outputs`,
+`link_evidence`) and runs with `if: always()`. So it removes the label after the run finished,
+whether it passed, failed validation, failed closed while loading the previous attempt, or was
+cancelled. Normally gh-aw adds a detection-success guard to every job after the agent, which would
+skip this cleanup exactly when a retry fails early. The job therefore uses the documented
+`detection-gate: status-only` opt-out for leaf jobs. The compiler accepts it only because the job
+reads no artifacts or job outputs; it uses only the issue number from the event. This is not the
+`remove-labels` safe output, because `safe_outputs` is skipped whenever validation fails. While a
+run is in progress the label stays on the issue, so re-adding it cannot start a second retry; apply
+it again after the run ends.
 
 **Not enforced:** that the agent actually starts from the previous patch or fixes the root cause. That
 is prompt guidance only; the `validate` gate is the enforcement. The previous patch may no longer

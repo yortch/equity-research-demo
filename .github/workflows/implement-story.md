@@ -209,8 +209,13 @@ jobs:
             await require('./scripts/agent-retry.cjs').upsertFailureComment(github, context, context.payload.issue.number, body);
   # `agent-retry` is a one-shot command: remove it at the end of every retry run so it can be re-applied.
   # Not the remove-labels safe output, because safe_outputs is skipped whenever validation fails.
+  # End-of-run cleanup: removes `agent-retry` after every other job has finished (success, failure or
+  # skip, including a fail-closed retry load), so a maintainer can re-apply it. `status-only` keeps the
+  # job from being skipped when detection fails; the job reads no artifacts or job outputs, only the
+  # issue number from the event.
   clear_retry_label:
-    needs: [activation]
+    needs: [activation, agent, detection, validate, report_failure, safe_outputs, link_evidence]
+    detection-gate: status-only
     if: always() && github.event.label.name == 'agent-retry'
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -216,3 +216,15 @@ function hasZip() {
   try { execFileSync('zip', ['-v'], { stdio: 'ignore' }); execFileSync('unzip', ['-v'], { stdio: 'ignore' }); return true; }
   catch { return false; }
 }
+
+test('compiled lock removes agent-retry only after every other job, even when detection or validation fails', () => {
+  const lock = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/implement-story.lock.yml'), 'utf8');
+  const block = /^  clear_retry_label:\n((?: {4,}.*\n|\n)+)/m.exec(lock)?.[1];
+  assert(block, 'clear_retry_label job missing from the lock file');
+  const needs = Array.from(block.split(/^    if:/m)[0].matchAll(/^      - (\S+)$/gm), m => m[1]).sort();
+  assert.deepEqual(needs,
+    ['activation', 'agent', 'detection', 'link_evidence', 'report_failure', 'safe_outputs', 'validate']);
+  assert.match(block, /^    if: always\(\) && github\.event\.label\.name == 'agent-retry'$/m);
+  assert.doesNotMatch(block, /detection_success|needs\.\w+\.outputs/);
+  assert.match(block, /^    permissions:\n      issues: write(?: #.*)?\n(?! {6}\S)/m);
+});

@@ -60,8 +60,8 @@ With a single-maintainer repository you therefore need a second human reviewer.
 
 * **Labels:**
   * `agent-ready` is the trigger for the gh-aw path.
-  * `agent-retry` retries a failed gh-aw attempt from its verified patch and errors. The workflow removes
-    it again, so it can be re-applied. gh-aw does not create labels; create it once.
+  * `agent-retry` retries a failed gh-aw attempt from its verified patch and errors. The workflow removes it at the
+    end of every run (pass, fail or cancel), so it can be re-applied. gh-aw does not create labels; create it once.
   * `agent-generated` is applied to gh-aw PRs and enables the CI agent guardrails.
   * `story` is used by the issue template.
 
