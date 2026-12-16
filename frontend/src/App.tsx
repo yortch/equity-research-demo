@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   DEFAULT_SORT,
   RATINGS,
@@ -37,9 +37,20 @@ function RatingSummary({ items }: { items: CompanySummary[] }) {
   );
 }
 
+function tickerFromUrl(): string | null {
+  return new URLSearchParams(window.location.search).get('ticker');
+}
+
 export default function App() {
   const [filters, setFilters] = useState<FilterValues>({ sector: '', rating: '', sort: DEFAULT_SORT });
-  const [selectedTicker, setSelectedTicker] = useState<string | null>(null);
+  const [selectedTicker, setSelectedTicker] = useState<string | null>(tickerFromUrl);
+  const validTicker = selectedTicker !== null && /^[A-Z]{1,5}$/.test(selectedTicker);
+
+  useEffect(() => {
+    const onPopState = () => setSelectedTicker(tickerFromUrl());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const [environment] = useAsync((signal) => getEnvironment(signal), []);
   const [health] = useAsync((signal) => getHealth(signal), []);
@@ -48,7 +59,15 @@ export default function App() {
     [filters.sector, filters.rating, filters.sort],
   );
 
-  const closeDetail = useCallback(() => setSelectedTicker(null), []);
+  const selectTicker = useCallback((ticker: string | null) => {
+    const url = new URL(window.location.href);
+    if (ticker === url.searchParams.get('ticker')) return;
+    if (ticker === null) url.searchParams.delete('ticker');
+    else url.searchParams.set('ticker', ticker);
+    window.history.pushState(null, '', url);
+    setSelectedTicker(ticker);
+  }, []);
+  const closeDetail = useCallback(() => selectTicker(null), [selectTicker]);
 
   return (
     <div className="app">
@@ -60,7 +79,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className={selectedTicker ? 'layout with-detail' : 'layout'}>
+      <main className={selectedTicker !== null ? 'layout with-detail' : 'layout'}>
         <section className="coverage" aria-labelledby="coverage-heading" aria-busy={companies.status === 'loading'}>
           <h2 id="coverage-heading">Coverage</h2>
           <Filters value={filters} onChange={setFilters} />
@@ -82,8 +101,8 @@ export default function App() {
                     items={companies.data.items}
                     sort={filters.sort}
                     onSort={(sort) => setFilters((f) => ({ ...f, sort }))}
-                    selectedTicker={selectedTicker}
-                    onSelect={setSelectedTicker}
+                    selectedTicker={validTicker ? selectedTicker : null}
+                    onSelect={selectTicker}
                   />
                 </>
               )}
@@ -91,8 +110,14 @@ export default function App() {
           )}
         </section>
 
-        {selectedTicker && (
+        {validTicker && (
           <CompanyDetailPanel key={selectedTicker} ticker={selectedTicker} onClose={closeDetail} />
+        )}
+        {selectedTicker !== null && !validTicker && (
+          <div role="alert" className="error-panel">
+            <p>Ticker must be 1–5 uppercase letters (A–Z).</p>
+            <button type="button" onClick={closeDetail}>Dismiss</button>
+          </div>
         )}
       </main>
 
