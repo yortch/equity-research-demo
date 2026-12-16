@@ -95,6 +95,47 @@ describe('App against contract examples', () => {
     );
   });
 
+  it('submits and clears a search without resetting the other filters', async () => {
+    const user = userEvent.setup();
+    const { calls } = mockApi(defaultRoutes());
+    render(<App />);
+    await findTable();
+
+    await user.selectOptions(screen.getByLabelText('Sector'), 'Industrials');
+    await user.selectOptions(screen.getByLabelText('Sort by'), '-name');
+    const search = screen.getByLabelText('Search by ticker or name');
+    await user.type(search, '  aur  ');
+    expect(companyCalls(calls).at(-1)).toBe('/api/v1/companies?sector=Industrials&sort=-name');
+    expect(screen.queryByRole('button', { name: 'Clear search' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() =>
+      expect(companyCalls(calls).at(-1)).toBe('/api/v1/companies?sector=Industrials&q=aur&sort=-name'),
+    );
+    expect(search).toHaveValue('aur');
+
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    await waitFor(() =>
+      expect(companyCalls(calls).at(-1)).toBe('/api/v1/companies?sector=Industrials&sort=-name'),
+    );
+    expect(search).toHaveValue('');
+    expect(screen.getByLabelText('Sector')).toHaveValue('Industrials');
+    expect(screen.getByLabelText('Sort by')).toHaveValue('-name');
+    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+  });
+
+  it('submits the search with Enter and shows the empty state for a search with no matches', async () => {
+    const user = userEvent.setup();
+    const { calls, routes } = mockApi(defaultRoutes());
+    render(<App />);
+    await findTable();
+
+    routes['/api/v1/companies'] = contractExample('/api/v1/companies', 200, 'searchNoMatches');
+    await user.type(screen.getByLabelText('Search by ticker or name'), 'zzz{Enter}');
+    expect(await screen.findByText('No companies match these filters.')).toBeInTheDocument();
+    expect(companyCalls(calls).at(-1)).toBe('/api/v1/companies?q=zzz');
+  });
+
   it('offers exactly the contract enums plus "All" and toggles sort via column headers', async () => {
     const user = userEvent.setup();
     const { calls } = mockApi(defaultRoutes());

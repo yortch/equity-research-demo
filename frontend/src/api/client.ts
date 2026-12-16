@@ -47,6 +47,8 @@ export const SORT_KEYS = enumValues<SortKey>()([
 
 export const DEFAULT_SORT: SortKey = 'ticker';
 
+export const MAX_SEARCH_LENGTH = 80;
+
 export const API_BASE_PATH = '/api/v1';
 
 /** The backend answered with an error (ideally an RFC 9457 problem+json body). */
@@ -167,7 +169,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 /** Builds a query string containing only parameters that are actually set. */
 export function buildQuery(query: ListCompaniesQuery = {}): string {
   const params = new URLSearchParams();
-  for (const key of ['sector', 'rating', 'sort'] as const) {
+  for (const key of ['sector', 'rating', 'q', 'sort'] as const) {
     const value: string | null | undefined = query[key];
     if (value !== undefined && value !== null && value !== '') {
       params.set(key, value);

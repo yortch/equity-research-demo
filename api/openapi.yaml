@@ -14,6 +14,11 @@ info:
     * **Filtering** – `sector` and `rating` are optional, case-sensitive, exact matches against the
       enumerated values. When both are supplied they are combined with logical AND. Each parameter
       may appear at most once. An empty result is `200` with `items: []`, not `404`.
+    * **Search** – optional `q` is trimmed of surrounding whitespace, then matched as a literal
+      (no wildcards) substring of the ticker or the company name, case-insensitively (ROOT-locale
+      lower-casing). It is combined with `sector` and `rating` using logical AND. A `q` that is blank
+      after trimming or longer than 80 characters after trimming is rejected with
+      `400 INVALID_PARAMETER`. Omitting `q` leaves the response unchanged.
     * **Strict parameters** – unknown query parameters, repeated parameters and empty values
       (e.g. `?sector=`) are rejected with `400 INVALID_PARAMETER`; every invalid parameter is
       reported in `errors[]`. Nothing is silently ignored.
@@ -44,6 +49,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/Sector'
         - $ref: '#/components/parameters/Rating'
+        - $ref: '#/components/parameters/Query'
         - $ref: '#/components/parameters/Sort'
       responses:
         '200':
@@ -82,6 +88,13 @@ paths:
                     count: 0
                     sort: ticker
                     filters: { sector: Energy, rating: SELL }
+                    items: []
+                searchNoMatches:
+                  summary: Valid search text that matches nothing
+                  value:
+                    count: 0
+                    sort: ticker
+                    filters: { sector: null, rating: null }
                     items: []
         '400':
           $ref: '#/components/responses/BadRequest'
@@ -211,6 +224,16 @@ components:
       description: Exact, case-sensitive rating filter.
       schema:
         $ref: '#/components/schemas/Rating'
+    Query:
+      name: q
+      in: query
+      required: false
+      description: >-
+        Search text. Surrounding whitespace is trimmed; the trimmed value must be 1-80 characters and
+        is matched as a literal, case-insensitive substring of the ticker or company name.
+      schema:
+        type: string
+      example: aur
     Sort:
       name: sort
       in: query
@@ -236,6 +259,16 @@ components:
                 errors:
                   - parameter: sector
                     message: "Must be one of: Consumer, Energy, Financials, Healthcare, Industrials, Technology."
+            invalidQuery:
+              value:
+                type: https://equity-research-demo.example/problems/invalid-parameter
+                title: Invalid request parameter
+                status: 400
+                detail: One or more request parameters are invalid.
+                code: INVALID_PARAMETER
+                errors:
+                  - parameter: q
+                    message: Must not be blank.
             invalidTicker:
               value:
                 type: https://equity-research-demo.example/problems/invalid-parameter
