@@ -107,5 +107,7 @@ See [docs/architecture.md](docs/architecture.md).
   human merge gate is a GitHub setting; repository files alone cannot enforce it.
 * [docs/gh-aw-demo.md](docs/gh-aw-demo.md): path A
 * [docs/copilot-cloud-agent-demo.md](docs/copilot-cloud-agent-demo.md): path B
+* [docs/slides.md](docs/slides.md): interactive HTML slide deck (`slides/index.html`) on the agentic
+  development model, and how to publish it with GitHub Pages
 * [docs/demo-issues/minimum-upside-filter.md](docs/demo-issues/minimum-upside-filter.md): the example
   story, intentionally **not implemented**
