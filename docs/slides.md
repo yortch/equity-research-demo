@@ -9,7 +9,7 @@ are inline SVG.
 * **Navigate:** `←` / `→` (or Space, Page Up/Down), the on-screen buttons, or swipe. `Home` / `End`,
   `O` for the slide overview, `F` for fullscreen. `#<n>` in the URL opens slide *n*.
 * **Interactive:** click the six requirement steps, the diagram boxes and the comparison tabs; play the
-  lifecycle, gate and gh-aw flows; tick the engineer checklist.
+  lifecycle and gate flows; tick the engineer checklist.
 * **Present locally:** open `slides/index.html` in a browser, or run `python3 -m http.server -d slides 8000`.
 
 ## Publish with GitHub Pages

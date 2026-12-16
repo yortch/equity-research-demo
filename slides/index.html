@@ -212,6 +212,20 @@
   </div>
 </section>
 
+<section class="slide" data-title="Six steps mapped">
+  <div class="kicker">Requirement → implementation</div>
+  <h2>Each step maps to concrete artifacts in the repo <span class="muted small">(click a step)</span></h2>
+  <div class="steps" id="steps">
+    <button class="step on" data-i="0"><b>01 · ASSIGN</b><span>Story to agent</span></button>
+    <button class="step" data-i="1"><b>02 · CODE</b><span>Retrieve &amp; implement</span></button>
+    <button class="step" data-i="2"><b>03 · DATA</b><span>Isolated database</span></button>
+    <button class="step" data-i="3"><b>04 · TEST</b><span>Tests &amp; comparison</span></button>
+    <button class="step" data-i="4"><b>05 · PR</b><span>PR + evidence</span></button>
+    <button class="step" data-i="5"><b>06 · APPROVE</b><span>Engineer gate</span></button>
+  </div>
+  <div class="card detail" id="stepDetail"></div>
+</section>
+
 <section class="slide" data-title="Lifecycle">
   <div class="kicker">End-to-end lifecycle</div>
   <h2>One issue, two possible agent paths, one engineer gate</h2>
@@ -273,20 +287,6 @@
     </ul></div>
   </div>
   <div class="flowline"><span>Label issue</span><i>→</i><span>Sandboxed agent</span><i>→</i><span class="det">Deterministic validate</span><i>→</i><span>Draft PR</span><i>→</i><span class="hum">Engineer review</span></div>
-</section>
-
-<section class="slide" data-title="Six steps mapped">
-  <div class="kicker">Requirement → implementation</div>
-  <h2>Each step maps to concrete artifacts in the repo <span class="muted small">(click a step)</span></h2>
-  <div class="steps" id="steps">
-    <button class="step on" data-i="0"><b>01 · ASSIGN</b><span>Story to agent</span></button>
-    <button class="step" data-i="1"><b>02 · CODE</b><span>Retrieve &amp; implement</span></button>
-    <button class="step" data-i="2"><b>03 · DATA</b><span>Isolated database</span></button>
-    <button class="step" data-i="3"><b>04 · TEST</b><span>Tests &amp; comparison</span></button>
-    <button class="step" data-i="4"><b>05 · PR</b><span>PR + evidence</span></button>
-    <button class="step" data-i="5"><b>06 · APPROVE</b><span>Engineer gate</span></button>
-  </div>
-  <div class="card detail" id="stepDetail"></div>
 </section>
 
 <section class="slide" data-title="Isolated databases">
@@ -355,42 +355,6 @@
   </div>
 </section>
 
-<section class="slide" data-title="gh-aw">
-  <div class="kicker">Approach 2 · how it runs here</div>
-  <h2>GitHub Agentic Workflows: <code>implement-story.md</code> → compiled lock file</h2>
-  <div class="diagram-wrap">
-    <svg class="diagram" id="awflow" viewBox="0 0 640 400" role="img" aria-label="gh-aw job graph">
-      <path class="edge" data-w="1" d="M135,45 L160,45"/>
-      <path class="edge" data-w="2" d="M280,45 L305,45"/>
-      <path class="edge" data-w="3" d="M425,45 L450,45"/>
-      <path class="edge" data-w="4" d="M510,70 C510,105 320,100 320,140"/>
-      <path class="edge" data-w="5" d="M380,165 C430,165 440,245 455,245"/>
-      <path class="edge failedge" data-w="f1" d="M260,165 C210,165 200,245 185,245"/>
-      <path class="edge" data-w="6" d="M515,270 L515,300"/>
-      <path class="edge failedge" data-w="f2" d="M125,270 L125,300"/>
-      <path class="edge failedge" data-w="f3" d="M65,325 C20,325 20,70 60,70"/>
-      <g class="node" data-w="1" transform="translate(15,20)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">pre_activation</text><text class="sub" x="60" y="41" text-anchor="middle">roles check</text></g>
-      <g class="node" data-w="2" transform="translate(160,20)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">activation</text><text class="sub" x="60" y="41" text-anchor="middle">prompt + rules</text></g>
-      <g class="node" data-w="3" transform="translate(305,20)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">agent</text><text class="sub" x="60" y="41" text-anchor="middle">AWF sandbox</text></g>
-      <g class="node" data-w="4" transform="translate(450,20)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">detection</text><text class="sub" x="60" y="41" text-anchor="middle">threat scan</text></g>
-      <g class="node gate" data-w="5" transform="translate(260,140)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">validate</text><text class="sub" x="60" y="41" text-anchor="middle">no AI · PG+E2E</text></g>
-      <g class="node" data-w="6" transform="translate(455,220)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">safe_outputs</text><text class="sub" x="60" y="41" text-anchor="middle">draft PR</text></g>
-      <g class="node" data-w="7" transform="translate(455,300)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">link_evidence</text><text class="sub" x="60" y="41" text-anchor="middle">tree-verified</text></g>
-      <g class="node fail" data-w="f1" transform="translate(65,220)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">report_failure</text><text class="sub" x="60" y="41" text-anchor="middle">issue comment</text></g>
-      <g class="node fail" data-w="f2" transform="translate(65,300)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">agent-retry</text><text class="sub" x="60" y="41" text-anchor="middle">label → new run</text></g>
-      <text class="lane-label" x="400" y="215" fill="#3fb950">PASS</text>
-      <text class="lane-label" x="200" y="215">FAIL</text>
-    </svg>
-    <div>
-      <div class="card info" id="awInfo"></div>
-      <div class="controls">
-        <button class="btn primary" id="playPass">▶ Pass path</button>
-        <button class="btn danger" id="playFail">▶ Fail + retry</button>
-      </div>
-    </div>
-  </div>
-</section>
-
 <section class="slide" data-title="gh-aw pros/cons">
   <div class="kicker">gh-aw · trade-offs</div>
   <h2>gh-aw: deterministic steps around the agent, at the cost of user experience</h2>
@@ -400,6 +364,7 @@
       <ul class="check">
         <li>Sandboxed agent with a read-only token and a network allowlist</li>
         <li>Protected files blocked; threat detection on the patch</li>
+        <li><b>More control</b> over the steps around the agent: triggers, permissions, network, validation and outputs</li>
         <li>The whole pipeline is code, reviewed like code</li>
       </ul></div>
     <div class="card"><h3 style="color:var(--red)">Cons</h3>
@@ -415,13 +380,13 @@
   <div class="kicker">Side by side</div>
   <h2>Same rules, same gate, different timing and control</h2>
   <div class="tabs" id="cmpTabs">
-    <button class="tab on" data-p="0">Lifecycle</button>
+    <button class="tab on" data-p="3">When to use</button>
+    <button class="tab" data-p="0">Lifecycle</button>
     <button class="tab" data-p="1">Security &amp; control</button>
     <button class="tab" data-p="2">Evidence</button>
-    <button class="tab" data-p="3">When to use</button>
   </div>
   <div class="card" id="cmpPanes">
-    <div class="pane on"><table>
+    <div class="pane"><table>
       <tr><th></th><th>Copilot cloud agent</th><th>gh-aw Implement story</th></tr>
       <tr><td>Trigger</td><td>Assign to Copilot, pick <code>implement-story</code></td><td><code>agent-ready</code> label by an admin or maintainer</td></tr>
       <tr><td>Instructions</td><td>Custom agent = shared rules (copy, CI-checked) + cloud specifics</td><td>Prompt = shared rules (runtime import) + gh-aw specifics</td></tr>
@@ -444,7 +409,7 @@
       <tr><td>On the issue</td><td><code>issue-evidence.yml</code>: one bot comment after CI passes on the exact head</td><td><code>link_evidence</code>: same kind of comment, artifact link</td></tr>
       <tr><td>Always</td><td colspan="2">CI uploads <code>e2e-screenshots</code> (90 days) for every PR head as audit evidence.</td></tr>
     </table></div>
-    <div class="pane"><div class="grid g2">
+    <div class="pane on"><div class="grid g2">
       <div><h3 class="green">Choose the cloud agent when…</h3><ul class="check">
         <li>the story benefits from interactive iteration with a reviewer</li>
         <li>the agent needs the database and browser while it works</li>
@@ -635,25 +600,6 @@
     }, 1600);
   };
   gateDefault();
-
-  // gh-aw flow
-  const aw = {
-    1: ['pre_activation', 'Runs only for <code>agent-ready</code> or <code>agent-retry</code> labels added by an <b>admin or maintainer</b> (<code>on.roles</code>). Per-issue concurrency prevents duplicate runs.'],
-    2: ['activation', 'Builds the prompt from the issue and imports <code>.github/shared/story-rules.md</code> at run time from the default branch. These are the same rules the cloud agent\'s custom agent carries.'],
-    3: ['agent', 'Copilot CLI inside the AWF firewall with a read-only token. Trusted host steps pre-install dependencies. On <code>agent-retry</code>, a trusted step first loads the previous verified patch and errors.'],
-    4: ['detection', 'gh-aw threat detection analyzes the agent output and patch for prompt injection, secret leaks and malicious code before anything is applied.'],
-    5: ['validate', 'Deterministic, no AI. Applies the patch to a clean base checkout, runs the trusted protected-path check, then a disposable PostgreSQL and <code>scripts/validate.sh</code> with E2E. It requires the screenshot artifact.'],
-    6: ['safe_outputs', '<code>needs: validate</code>, so it runs only on success. It creates at most one draft PR titled <code>[agent] …</code> with the <code>agent-generated</code> label, and blocks protected files. This is the only job with write access.'],
-    7: ['link_evidence', 'Verifies that the new PR\'s Git tree equals the tested tree. It then writes the artifact link into the PR description and posts one bot-owned evidence comment on the issue.'],
-    f1: ['report_failure', 'Runs only if the agent succeeded and validate failed. It posts one workflow-owned issue comment with the failed stage, the failing tests and escaped, truncated errors, plus a <code>validate-failure</code> artifact. It never publishes code.'],
-    f2: ['agent-retry', 'A maintainer adds <code>agent-retry</code>. A trusted step verifies the failure comment\'s run (same workflow, default branch, this issue, validate failed) and hands its patch and error context to the agent. Anything missing or stale fails closed. The label is removed at the end of every run.'],
-  };
-  const wnodes = $$('#awflow .node'), wedges = $$('#awflow .edge'), awInfo = $('#awInfo');
-  const awSel = k => { wnodes.forEach(n => n.classList.toggle('on', n.dataset.w === String(k))); info(awInfo, ...aw[k]); };
-  wnodes.forEach(n => n.addEventListener('click', () => { clearInterval(timer); awSel(n.dataset.w); }));
-  $('#playPass').onclick = () => play(['1', '2', '3', '4', '5', '6', '7'], wnodes, wedges, e => !e.classList.contains('failedge'), awSel);
-  $('#playFail').onclick = () => play(['1', '2', '3', '4', '5', 'f1', 'f2', '1'], wnodes, wedges, e => ['1', '2', '3', '4', 'f1', 'f2', 'f3'].includes(e.dataset.w), awSel);
-  info(awInfo, 'Click a job', '<span class="muted">Play the green path (validation passes) or the red path (validation fails, then a retry).</span>');
 
   // Comparison tabs
   const tabs = $$('#cmpTabs .tab'), panes = $$('#cmpPanes .pane');
