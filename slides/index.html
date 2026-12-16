@@ -163,6 +163,11 @@
   .big-point { border-left: 3px solid var(--green); background: var(--green-bg); padding: .7rem .9rem; border-radius: 0 8px 8px 0; margin: .4rem 0 .9rem; display: flex; flex-direction: column; gap: .3rem; }
   .big-point b { font-size: 1.1rem; } .big-point span { color: var(--text); font-size: .95rem; }
   .big-point.bad { border-left-color: var(--red); background: rgba(248,81,73,.08); }
+  .title-slide[data-title="Title"] h1 span { font-size: 1.3em; }
+  .card.big { padding: 1.6rem 1.7rem; min-height: 15rem; font-size: 1.25rem; }
+  .card.big h3 { font-size: 1.35rem; margin-bottom: .8rem; }
+  .card.big code { font-size: .8em; }
+  .card.big li { margin: .6rem 0; }
   @media (max-width: 900px) {
     .sdlc { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sdlc-bracket { display: none; }
     .g2, .g3, .detail .cols, .diagram-wrap { grid-template-columns: 1fr; }
@@ -192,7 +197,7 @@
   <div class="kicker">Agentic development</div>
   <h2>Automate the stages <i>between</i> a well-defined story and a reviewed PR</h2>
   <div class="sdlc">
-    <div class="stage human"><b>Plan</b><span>Story &amp; acceptance criteria</span><em>engineer</em></div>
+    <div class="stage human"><b>Plan</b><span>Story &amp; acceptance criteria</span><em>product owner</em></div>
     <div class="stage agent"><b>Code</b><span>Read the codebase, implement</span><em>agent</em></div>
     <div class="stage agent"><b>Data</b><span>Isolated dev/test database</span><em>agent</em></div>
     <div class="stage agent"><b>Test</b><span>Unit, comparison, end-to-end</span><em>agent</em></div>
@@ -205,78 +210,6 @@
     <div class="card"><h3 class="green">What changes</h3><p class="muted">Engineers spend their time on architecture, acceptance criteria, review and the quality of the pipeline.</p></div>
     <div class="card hl"><h3 class="green">What doesn't</h3><p class="muted">An engineer stays the final approval gate. Nothing merges or is promoted without a human.</p></div>
   </div>
-</section>
-
-<section class="slide" data-title="Example story">
-  <div class="kicker">An example story · issue #2</div>
-  <h2>The input is a well-defined story with testable acceptance criteria</h2>
-  <div class="grid g2">
-    <div class="card">
-      <h3>Open company research from a shareable link</h3>
-      <p class="muted">As an equity analyst, I want to share a link to a company's research panel so a colleague can open the same company directly.</p>
-      <h3 style="margin-top:1rem">Acceptance criteria</h3>
-      <ul class="check">
-        <li>Selecting a ticker updates the URL with <code>?ticker=…</code> without a reload, keeping the other filters</li>
-        <li>Opening <code>/?ticker=AURX</code> opens the AURX detail panel, even if it's filtered out of the table</li>
-        <li>Closing the panel removes only <code>ticker</code>; Back and Forward restore the panel state</li>
-        <li>An invalid ticker shows a dismissible message; an unknown ticker shows the not-found state</li>
-        <li>New Playwright E2E tests pass in CI and the PR includes screenshots of the new states</li>
-      </ul>
-    </div>
-    <div class="grid" style="align-content:start">
-      <div class="card hl"><h3 class="green">Why this works for an agent</h3><ul class="check">
-        <li>Every criterion is observable and testable</li>
-        <li>Edge cases are written down, not left to guesswork</li>
-        <li>Scope is explicit: no API contract, database or auth changes</li>
-        <li>The evidence an engineer expects is defined up front</li>
-      </ul></div>
-      <div class="card"><h3>Outcome</h3><p class="muted">Implemented by Copilot cloud agent in <b>PR #5</b> and merged after engineer review. Stories use the issue form <code>.github/ISSUE_TEMPLATE/agent-story.yml</code>.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-title="Copilot cloud agent">
-  <div class="kicker">Approach 1 · GitHub Copilot cloud agent</div>
-  <h2>Assign an issue to Copilot; it works in its own environment and opens a PR</h2>
-  <div class="grid g3">
-    <div class="card"><h3 class="green">What it is</h3><p class="muted">GitHub's built-in autonomous coding agent. It runs in an ephemeral development environment powered by GitHub Actions, explores the repository, makes changes, runs builds and tests, and pushes to a <code>copilot/*</code> branch.</p></div>
-    <div class="card"><h3 class="green">How you use it</h3><p class="muted">Assign an issue to <b>Copilot</b> (optionally picking a custom agent), or start a task from the agents panel. It opens a draft PR, shows a live session log, and responds to <code>@copilot</code> review comments.</p></div>
-    <div class="card hl"><h3 class="green">In this repo</h3><ul class="check">
-      <li><code>.github/agents/implement-story.agent.md</code>: custom agent with the story rules</li>
-      <li><code>copilot-setup-steps.yml</code>: Java, Node, browsers and a seeded PostgreSQL</li>
-      <li><code>.github/copilot-instructions.md</code>: repository guidance</li>
-    </ul></div>
-  </div>
-  <div class="flowline"><span>Assign issue</span><i>→</i><span>Session on Actions</span><i>→</i><span>Draft PR, updated as it works</span><i>→</i><span>CI on PR head</span><i>→</i><span class="hum">Engineer review</span></div>
-</section>
-
-<section class="slide" data-title="GitHub Agentic Workflows">
-  <div class="kicker">Approach 2 · GitHub Agentic Workflows (gh-aw)</div>
-  <h2>Write the workflow in Markdown; compile it to GitHub Actions with guardrails</h2>
-  <div class="grid g3">
-    <div class="card"><h3 class="green">What it is</h3><p class="muted">An open-source GitHub CLI extension. A Markdown file with YAML frontmatter (triggers, permissions, tools, network, safe outputs) plus a natural-language prompt compiles into a standard Actions <code>.lock.yml</code>.</p></div>
-    <div class="card"><h3 class="green">How it runs</h3><p class="muted">The AI agent runs in a firewalled sandbox with a <b>read-only</b> token. It can only <i>request</i> writes. Separate jobs, ordinary deterministic Actions steps, perform them through <b>safe outputs</b> after detection and your own checks.</p></div>
-    <div class="card hl"><h3 class="green">In this repo</h3><ul class="check">
-      <li><code>.github/workflows/implement-story.md</code> and its compiled lock</li>
-      <li>Triggered by the <code>agent-ready</code> label (admins and maintainers only)</li>
-      <li>A <code>validate</code> job runs before any PR is created</li>
-    </ul></div>
-  </div>
-  <div class="flowline"><span>Label issue</span><i>→</i><span>Sandboxed agent → patch</span><i>→</i><span class="det">Deterministic validate</span><i>→</i><span>Draft PR (only if green)</span><i>→</i><span class="hum">Engineer review</span></div>
-</section>
-
-<section class="slide" data-title="Six steps mapped">
-  <div class="kicker">Requirement → implementation</div>
-  <h2>Each step maps to concrete artifacts in the repo <span class="muted small">(click a step)</span></h2>
-  <div class="steps" id="steps">
-    <button class="step on" data-i="0"><b>01 · ASSIGN</b><span>Story to agent</span></button>
-    <button class="step" data-i="1"><b>02 · CODE</b><span>Retrieve &amp; implement</span></button>
-    <button class="step" data-i="2"><b>03 · DATA</b><span>Isolated database</span></button>
-    <button class="step" data-i="3"><b>04 · TEST</b><span>Tests &amp; comparison</span></button>
-    <button class="step" data-i="4"><b>05 · PR</b><span>PR + evidence</span></button>
-    <button class="step" data-i="5"><b>06 · APPROVE</b><span>Engineer gate</span></button>
-  </div>
-  <div class="card detail" id="stepDetail"></div>
 </section>
 
 <section class="slide" data-title="Lifecycle">
@@ -314,8 +247,50 @@
   </div>
 </section>
 
+<section class="slide" data-title="Copilot cloud agent">
+  <div class="kicker">Approach 1 · GitHub Copilot cloud agent</div>
+  <h2>Assign an issue to Copilot; it opens a PR</h2>
+  <div class="grid g3">
+    <div class="card big"><h3 class="green">What it is</h3><p>GitHub's built-in coding agent, running in its own Actions-powered environment.</p></div>
+    <div class="card big"><h3 class="green">How you use it</h3><p>Assign an issue to <b>Copilot</b>. Watch the session; iterate with <code>@copilot</code> comments.</p></div>
+    <div class="card big hl"><h3 class="green">In this repo</h3><ul class="check">
+      <li><code>implement-story</code> custom agent</li>
+      <li><code>copilot-setup-steps.yml</code> with PostgreSQL</li>
+    </ul></div>
+  </div>
+  <div class="flowline"><span>Assign issue</span><i>→</i><span>Agent session</span><i>→</i><span>Draft PR</span><i>→</i><span>CI</span><i>→</i><span class="hum">Engineer review</span></div>
+</section>
+
+<section class="slide" data-title="GitHub Agentic Workflows">
+  <div class="kicker">Approach 2 · GitHub Agentic Workflows (gh-aw)</div>
+  <h2>A Markdown workflow, compiled to GitHub Actions</h2>
+  <div class="grid g3">
+    <div class="card big"><h3 class="green">What it is</h3><p>A prompt plus YAML frontmatter, compiled into a standard Actions <code>.lock.yml</code>.</p></div>
+    <div class="card big"><h3 class="green">How it runs</h3><p>The agent runs sandboxed and read-only. Deterministic jobs perform its writes through <b>safe outputs</b>.</p></div>
+    <div class="card big hl"><h3 class="green">In this repo</h3><ul class="check">
+      <li><code>implement-story.md</code>, triggered by <code>agent-ready</code></li>
+      <li><code>validate</code> runs before any PR</li>
+    </ul></div>
+  </div>
+  <div class="flowline"><span>Label issue</span><i>→</i><span>Sandboxed agent</span><i>→</i><span class="det">Deterministic validate</span><i>→</i><span>Draft PR</span><i>→</i><span class="hum">Engineer review</span></div>
+</section>
+
+<section class="slide" data-title="Six steps mapped">
+  <div class="kicker">Requirement → implementation</div>
+  <h2>Each step maps to concrete artifacts in the repo <span class="muted small">(click a step)</span></h2>
+  <div class="steps" id="steps">
+    <button class="step on" data-i="0"><b>01 · ASSIGN</b><span>Story to agent</span></button>
+    <button class="step" data-i="1"><b>02 · CODE</b><span>Retrieve &amp; implement</span></button>
+    <button class="step" data-i="2"><b>03 · DATA</b><span>Isolated database</span></button>
+    <button class="step" data-i="3"><b>04 · TEST</b><span>Tests &amp; comparison</span></button>
+    <button class="step" data-i="4"><b>05 · PR</b><span>PR + evidence</span></button>
+    <button class="step" data-i="5"><b>06 · APPROVE</b><span>Engineer gate</span></button>
+  </div>
+  <div class="card detail" id="stepDetail"></div>
+</section>
+
 <section class="slide" data-title="Isolated databases">
-  <div class="kicker">Step 3 · realistic data, isolated</div>
+  <div class="kicker">realistic data, isolated</div>
   <h2>H2 locally, real PostgreSQL for dev/test, each with its own synthetic dataset</h2>
   <div class="grid g3">
     <div class="card"><span class="pill">local</span><h3 style="margin-top:.6rem">H2 in-memory</h3><p><code>synthetic-local-v1</code> · 12 companies</p><p class="muted">Zero infrastructure for demos and quick local runs. Never a substitute for PostgreSQL validation.</p></div>
@@ -343,7 +318,7 @@
 </section>
 
 <section class="slide" data-title="Validation gate">
-  <div class="kicker">Step 4 · tests, comparison and acceptance criteria</div>
+  <div class="kicker">tests, comparison and acceptance criteria</div>
   <h2><code>scripts/validate.sh</code>: one gate for CI, gh-aw and engineers</h2>
   <div class="diagram-wrap">
     <svg class="diagram" id="gate" viewBox="0 0 640 380" role="img" aria-label="Validation stages">
@@ -362,35 +337,21 @@
   </div>
 </section>
 
-<section class="slide" data-title="Cloud agent">
-  <div class="kicker">Approach 1 · how it runs here</div>
-  <h2>GitHub Copilot cloud agent + the <code>implement-story</code> custom agent</h2>
+<section class="slide" data-title="Cloud agent pros/cons">
+  <div class="kicker">Copilot cloud agent · trade-offs</div>
+  <h2>Cloud agent: native and autonomous, validated after the PR opens</h2>
   <div class="grid g2">
-    <div class="card">
-      <h3>How it runs</h3>
-      <ol>
-        <li><b>Assign</b> the issue to Copilot and pick <code>implement-story</code> in the agent dropdown.</li>
-        <li>GitHub runs a session on Actions, prepared by <code>copilot-setup-steps.yml</code>: Java 21, Node 24, dependencies, Chromium, and a seeded PostgreSQL container.</li>
-        <li>The agent follows the shared story rules: contract first, a test for every criterion, <code>scripts/validate.sh</code> (H2, PostgreSQL, frontend, E2E).</li>
-        <li>It pushes to <code>copilot/*</code> and fills the <b>draft PR</b> with test results and browser screenshots.</li>
-        <li>CI runs on the PR head. After it passes, the trusted <code>issue-evidence.yml</code> posts verified evidence on the issue.</li>
-        <li>The engineer iterates with <code>@copilot</code> comments, then approves and merges.</li>
-      </ol>
-    </div>
-    <div class="grid" style="align-content:start">
-      <div class="card hl"><h3 class="green">Pros</h3><ul class="check">
-        <li>Native GitHub experience, no agent workflow to own</li>
-        <li>Agent can use PostgreSQL, Playwright and its browser <i>during</i> the session</li>
+    <div class="card hl"><h3 class="green">Pros</h3>
+      <div class="big-point"><b>Native, built in, easy to use: the smoothest UX</b><span>Assign an issue and watch the live session. More autonomous: it runs PostgreSQL, Playwright and a browser <i>during</i> the session and corrects itself until the tests pass.</span></div>
+      <ul class="check">
+        <li>No agent workflow to build or maintain</li>
         <li>Conversational iteration on the PR</li>
-        <li>Screenshots embedded inline in the PR</li>
       </ul></div>
-      <div class="card"><h3 style="color:var(--red)">Cons</h3><ul class="cross">
-        <li>Draft PR appears <b>before</b> validation</li>
-        <li>Rules and validation are instructions; enforcement comes later, from CI and review</li>
-        <li>Setup steps only apply from the default branch</li>
-        <li>Agent PR workflow runs may need a human to approve them</li>
+    <div class="card"><h3 style="color:var(--red)">Cons</h3>
+      <div class="big-point bad"><b>Draft PR appears before validation</b><span>Rules and validation are instructions to the agent; enforcement comes later, from CI and engineer review.</span></div>
+      <ul class="cross">
+        <li>Less control over the steps around the agent</li>
       </ul></div>
-    </div>
   </div>
 </section>
 
@@ -499,7 +460,7 @@
 </section>
 
 <section class="slide" data-title="Engineer gate">
-  <div class="kicker">Step 6 · the engineer is the final gate</div>
+  <div class="kicker">the engineer is the final gate</div>
   <h2>Nothing merges until every box is checked <span class="muted small">(click to check)</span></h2>
   <div class="grid g2">
     <div class="gate-list" id="gateList">
@@ -536,6 +497,7 @@
   </div>
   <p class="muted" style="margin-top:2rem">Repository: <a href="https://github.com/yortch/equity-research-demo">github.com/yortch/equity-research-demo</a> · docs: <code>docs/copilot-cloud-agent-demo.md</code>, <code>docs/gh-aw-demo.md</code>, <code>docs/repository-setup.md</code></p>
 </section>
+
 </div>
 
 <div class="bar"><i id="progress"></i></div>
