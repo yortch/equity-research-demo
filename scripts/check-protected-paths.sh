@@ -20,6 +20,7 @@ PROTECTED=(
   '^backend/(pom\.xml|mvnw(\.cmd)?|\.mvn/)'        # build, enforcer rules, Postgres target allowlist
   '^backend/Dockerfile$'
   '^frontend/(package(-lock)?\.json|scripts/)'     # dependencies and contract:check
+  '(^|/)\.npmrc$'                                  # npm registry (the agent sandbox only allows registry.npmjs.org)
   '^frontend/(playwright\.config\.ts|tsconfig\.json|vite\.config\.ts)$'  # E2E harness (fail-closed DB checks), build config
   '^frontend/e2e/support/'                         # E2E screenshot helper (specs in frontend/e2e/ are editable)
   '^backend/src/main/resources/application[^/]*\.yml$'   # environment/database targets

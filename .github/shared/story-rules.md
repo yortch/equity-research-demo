@@ -28,7 +28,7 @@ docs. Do not add dependencies. A deterministic protected-path check (CI agent gu
 
 * `.github/**`, `scripts/**`, `docker-compose.yml`, `.gitattributes` and `api/redocly.yaml`
 * `backend/pom.xml`, `backend/mvnw*`, `backend/.mvn/**` and `backend/Dockerfile`
-* `frontend/package.json`, `frontend/package-lock.json` and `frontend/scripts/**`
+* `frontend/package.json`, `frontend/package-lock.json`, `frontend/.npmrc` and `frontend/scripts/**`
 * The E2E harness and build config: `frontend/playwright.config.ts`, `frontend/tsconfig.json`,
   `frontend/vite.config.ts` and `frontend/e2e/support/**` (specs in `frontend/e2e/` are editable).
   Never commit generated files under `frontend/e2e-artifacts/`.

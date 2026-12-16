@@ -34,6 +34,35 @@ tools:
 # patch and failure context to /tmp/gh-aw/agent/previous/. Anything missing, stale or ambiguous fails the
 # agent job, so no agent runs and no PR can be created.
 steps:
+  # Same toolchains as CI. AWF restores the host PATH and JAVA_HOME inside the agent sandbox.
+  - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+    with:
+      distribution: temurin
+      java-version: "21"
+  - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+    with:
+      node-version: "24"
+  # Pre-install dependencies on the host, before the sandbox starts, into locations the sandboxed agent
+  # can write. AWF forwards the job environment (--env-all), so the agent's ./mvnw uses the same paths.
+  # Why: inside AWF, $HOME is a fresh chroot home whose ~/.m2 is created by the root entrypoint (for the
+  # proxy settings.xml), so ./mvnw cannot create ~/.m2/wrapper ("mkdir: Permission denied"). Maven still
+  # reads that settings.xml (it uses user.home); only the wrapper and local repository move.
+  # /tmp/gh-aw/deps is mounted read-write into the sandbox and is not in any uploaded artifact path.
+  - name: Pre-install frontend and Maven dependencies for the sandboxed agent
+    run: |
+      set -euo pipefail
+      deps=/tmp/gh-aw/deps/m2
+      mkdir -p "$deps/repository"
+      {
+        echo "MAVEN_USER_HOME=$deps"
+        echo "MAVEN_OPTS=-Dmaven.repo.local=$deps/repository"
+      } >> "$GITHUB_ENV"
+      export MAVEN_USER_HOME="$deps" MAVEN_OPTS="-Dmaven.repo.local=$deps/repository"
+      node scripts/check-npm-registry.cjs
+      (cd frontend && npm ci --no-audit --no-fund)
+      # `verify` (H2, base code) also resolves the surefire/failsafe providers that go-offline misses,
+      # so the agent's own ./mvnw -B verify works even without the proxy.
+      (cd backend && ./mvnw -B -ntp dependency:go-offline verify)
   - name: Load the previous failed attempt (agent-retry only, fail closed)
     if: github.event.label.name == 'agent-retry'
     uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -327,12 +356,17 @@ specifics below.
 ## gh-aw specifics
 
 1. A protected-path change makes the `validate` job fail, and then no pull request is created.
-2. Validate before finishing: `cd backend && ./mvnw -B verify` and `cd frontend && npm run verify`.
+2. Dependencies are pre-installed before you start: `frontend/node_modules` and the Maven wrapper and
+   local repository (`MAVEN_USER_HOME` and `MAVEN_OPTS` point at `/tmp/gh-aw/deps/m2`; keep them). You can
+   skip `npm ci`. If a download is needed, it goes through the sandbox proxy to the allowlisted public
+   registries. **Never** disable TLS verification, change registries or mirrors, or edit `.npmrc`,
+   `settings.xml` or lockfiles to work around a network error; report it instead.
+3. Validate before finishing: `cd backend && ./mvnw -B verify` and `cd frontend && npm run verify`.
    You do **not** have database network access in this sandbox, so you cannot run `npm run e2e` or the
    PostgreSQL build; run `npm run typecheck` to check the specs, and check E2E selectors against the
    component markup. PostgreSQL verification and the E2E suite are performed by the deterministic
    `validate` job after you finish, on an isolated PostgreSQL container.
-3. The workflow adds a link to the passing run's `e2e-screenshots` artifact after checking the PR head.
+4. The workflow adds a link to the passing run's `e2e-screenshots` artifact after checking the PR head.
 
 ## Retry of a failed attempt
 

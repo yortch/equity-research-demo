@@ -22,6 +22,39 @@ and the runtime removes the duplicate, so the rules appear once. The gh-aw speci
 database, retry, safe outputs) stay in the workflow body. gh-aw also inventories `.github/agents/`, so
 its Copilot CLI may see the `implement-story` profile; it is set to `disable-model-invocation: true`.
 
+## Agent sandbox dependencies
+
+The agent runs inside AWF with a network allowlist (`defaults, java, node`), a fresh chroot `$HOME`, and
+the workspace and `/tmp/gh-aw` mounted read-write. Run
+[49900472813](https://github.com/yortch/equity-research-demo/actions/runs/49900472813) showed two
+environment faults that made the agent stop on a blocker comment, while `validate` and CI (outside the
+sandbox) passed:
+
+* **npm:** every `resolved` URL in `frontend/package-lock.json` pointed at a private mirror
+  (`ms-feed-25.pkgs.visualstudio.com`), written by a developer machine's npm config. The firewall denied
+  that host (`TCP_DENIED` in the squid log), which npm reports as `DEPTH_ZERO_SELF_SIGNED_CERT`. It is a
+  blocked domain, not a certificate problem; the agent correctly refused to disable TLS.
+  * Fix: the lockfile resolves only from `https://registry.npmjs.org/` (same versions and integrity), and
+    `frontend/.npmrc` pins that registry.
+  * `scripts/check-npm-registry.cjs` fails CI, `scripts/validate.sh` and the pre-install step if any
+    lockfile URL or `.npmrc` registry is not `registry.npmjs.org`.
+  * `.npmrc` is protected.
+* **Maven:** AWF's root entrypoint creates `~/.m2/settings.xml` (the proxy settings) in the chroot home,
+  so `~/.m2` is root-owned and `./mvnw`, running as the runner user, failed to create `~/.m2/wrapper`
+  (`mkdir: Permission denied`).
+  * Fix: the agent job sets `MAVEN_USER_HOME=/tmp/gh-aw/deps/m2` and
+    `MAVEN_OPTS=-Dmaven.repo.local=/tmp/gh-aw/deps/m2/repository`. AWF forwards them (`--env-all`).
+    Maven still reads the proxy `settings.xml`, because that is located by `user.home`.
+
+Before the sandbox starts, a host step (`steps:`, after `setup-java` 21 and `setup-node` 24, like CI)
+runs the registry check, `npm ci` and `./mvnw dependency:go-offline verify` (H2, on the base code) into
+those locations. `verify` also resolves the surefire and failsafe providers that `go-offline` misses.
+Locally, with a read-only `~/.m2` like AWF's, the agent's `./mvnw -B -o verify` then passed fully
+offline. Any further downloads (for example a new test dependency) still go through the proxy to
+allowlisted public registries. `/tmp/gh-aw/deps` is not in any uploaded artifact
+path. The prompt tells the agent the dependencies are pre-installed and never to disable TLS or change
+registries.
+
 ## Flow
 
 ```
@@ -137,6 +170,16 @@ apply to a newer default branch. Artifacts expire: `e2e-report` and `validate-lo
 `validate-failure` after 30, and the gh-aw `agent` artifact per gh-aw defaults. After that, a retry
 fails closed; use `agent-ready` again for a fresh attempt. A failure before the agent finishes
 (agent or detection failure) produces no failure comment and is not retryable.
+
+**Runs that end on a blocker.** If the agent reports a blocker (an `add_comment` on the issue, or
+`report_incomplete`) instead of requesting a pull request, `safe_outputs` posts its comment and no
+patch is produced or validated. There is no `report_failure` comment, so `agent-retry` fails closed
+(`No workflow-owned failure comment on this issue; nothing to retry`) and only removes its label. If an
+*earlier* attempt left an unresolved failure comment, `agent-retry` still starts from that older verified
+patch, not from the blocked run. This is deliberate: retry provenance stays limited to
+validated-and-failed patches, and an agent's blocker text is not trusted as retry input. Fix the
+reported cause first (environment, story clarity), then start a **fresh attempt**: remove and re-add
+`agent-ready`.
 
 ## Limitations (by design or platform)
 
