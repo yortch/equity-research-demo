@@ -46,6 +46,9 @@ external databases or services.
     `capture(page, testInfo, '<kebab-name>')` from `./support/evidence`. It writes
     `frontend/e2e-artifacts/screenshots/<name>.png`, which CI uploads as the `e2e-screenshots` artifact.
   * Assertions use dataset synthetic-test-v1 (14 companies). Read the fixture, don't guess values.
+  * Selectors must match the real element. Prefer `getByLabel('<label text>')`; with `getByRole`, use the
+    element's actual ARIA role. Check the component markup first: `<input type="search">` is role
+    `searchbox`, not `textbox`; `<select>` is `combobox`; `<input type="checkbox">` is `checkbox`.
 * Full gate (what CI and the gh-aw `validate` job run): `scripts/validate.sh`.
 
 ## Protected files (do not modify)
