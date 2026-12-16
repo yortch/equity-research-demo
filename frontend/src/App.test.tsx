@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 import type { CompanyList, EnvironmentInfo } from './api/client';
 import { BACKEND_UNREACHABLE_MESSAGE } from './errors';
@@ -20,6 +20,10 @@ function expectRatingSummary(buy: number, hold: number, sell: number) {
 }
 
 describe('App against contract examples', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
   it('renders the coverage table from the default example with money strings verbatim', async () => {
     const { calls } = mockApi(defaultRoutes());
     render(<App />);
@@ -227,10 +231,16 @@ describe('App against contract examples', () => {
   it('opens the detail panel with the aurora example and closes it', async () => {
     const user = userEvent.setup();
     const { calls } = mockApi(defaultRoutes());
+    window.history.replaceState(null, '', '/?source=research#coverage');
     render(<App />);
     await findTable();
 
+    await user.selectOptions(screen.getByLabelText('Sector'), 'Industrials');
+    await findTable();
     await user.click(screen.getByRole('button', { name: 'View details for AURX' }));
+    expect(window.location.search).toBe('?source=research&ticker=AURX');
+    expect(window.location.hash).toBe('#coverage');
+    expect(screen.getByLabelText('Sector')).toHaveValue('Industrials');
     const panel = await screen.findByRole('complementary', { name: 'Company detail for AURX' });
     expect(await within(panel).findByText('Dana Synthetic')).toBeInTheDocument();
     expect(within(panel).getByRole('heading', { level: 2 })).toHaveTextContent('Aurora Robotics (AURX)');
@@ -242,25 +252,73 @@ describe('App against contract examples', () => {
 
     await user.click(within(panel).getByRole('button', { name: 'Close company detail' }));
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(window.location.search).toBe('?source=research');
+    expect(window.location.hash).toBe('#coverage');
+    expect(screen.getByLabelText('Sector')).toHaveValue('Industrials');
   });
 
-  it('maps the 404 COMPANY_NOT_FOUND example to a friendly message in the detail panel', async () => {
-    const user = userEvent.setup();
-    const list = contractExample('/api/v1/companies', 200, 'default');
-    (list.body as CompanyList).items[0]!.ticker = 'ZZZZ';
-    mockApi({
+  it('opens a direct link even when the company is absent from the coverage results', async () => {
+    window.history.replaceState(null, '', '/?ticker=AURX');
+    const { calls } = mockApi({
       ...defaultRoutes(),
-      '/api/v1/companies': list,
-      '/api/v1/companies/ZZZZ': contractExample('/api/v1/companies/{ticker}', 404, 'notFound'),
+      '/api/v1/companies': contractExample('/api/v1/companies', 200, 'filteredEmpty'),
     });
+    render(<App />);
+
+    expect(await screen.findByText('No companies match these filters.')).toBeInTheDocument();
+    const panel = await screen.findByRole('complementary', { name: 'Company detail for AURX' });
+    expect(await within(panel).findByText('Dana Synthetic')).toBeInTheDocument();
+    expect(calls).toContain('/api/v1/companies/AURX');
+  });
+
+  it.each(['', 'aurx', 'AB1', 'ABCDEF', '../A'])(
+    'dismisses invalid ticker %j without requesting company detail',
+    async (ticker) => {
+      const user = userEvent.setup();
+      const params = new URLSearchParams({ source: 'research', ticker });
+      window.history.replaceState(null, '', `/?${params}`);
+      const { calls } = mockApi(defaultRoutes());
+      render(<App />);
+
+      expect(await findTable()).toBeInTheDocument();
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent('Ticker must be 1–5 uppercase letters');
+      expect(calls.filter((url) => url.startsWith('/api/v1/companies/'))).toEqual([]);
+      await user.click(within(alert).getByRole('button', { name: 'Dismiss' }));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(window.location.search).toBe('?source=research');
+    },
+  );
+
+  it('restores panel state on browser navigation', async () => {
+    const { calls } = mockApi(defaultRoutes());
     render(<App />);
     await findTable();
 
-    await user.click(screen.getByRole('button', { name: 'View details for ZZZZ' }));
+    window.history.pushState(null, '', '/?ticker=AURX');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(await screen.findByRole('complementary', { name: 'Company detail for AURX' })).toBeInTheDocument();
+    window.history.pushState(null, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await waitFor(() => expect(screen.queryByRole('complementary')).not.toBeInTheDocument());
+    expect(calls).toContain('/api/v1/companies/AURX');
+  });
+
+  it('maps the 404 COMPANY_NOT_FOUND example to a friendly message in the detail panel', async () => {
+    window.history.replaceState(null, '', '/?ticker=ZZZZ');
+    const { calls } = mockApi({
+      ...defaultRoutes(),
+      '/api/v1/companies/ZZZZ': contractExample('/api/v1/companies/{ticker}', 404, 'notFound'),
+    });
+    render(<App />);
+
+    expect(await findTable()).toBeInTheDocument();
     const panel = await screen.findByRole('complementary');
     expect(await within(panel).findByRole('alert')).toHaveTextContent(
       'No company with ticker ZZZZ exists in the current dataset.',
     );
+    expect(calls).toContain('/api/v1/companies/ZZZZ');
+    expect(screen.getByRole('table')).toBeInTheDocument();
   });
 
   it('renders large money strings exactly as received, never via float', async () => {
