@@ -12,14 +12,25 @@ was compiled with gh-aw **v1.4.8**, and CI job *gh-aw lock up to date* fails if 
 >
 > Use **one path per issue**. Do not add `agent-ready` to an issue that is assigned to Copilot.
 
+## Prompt and shared rules
+
+The prompt body in `implement-story.md` starts with `{{#runtime-import .github/shared/story-rules.md}}`,
+the same story rules the cloud agent's `implement-story` custom agent carries. gh-aw v1.4.8 validates
+the import at compile time and reads the file at run time from the activation job's default-branch
+checkout, so editing the rules needs no recompile. The compiler promotes the import ahead of the body
+and the runtime removes the duplicate, so the rules appear once. The gh-aw specifics (sandbox without a
+database, retry, safe outputs) stay in the workflow body. gh-aw also inventories `.github/agents/`, so
+its Copilot CLI may see the `implement-story` profile; it is set to `disable-model-invocation: true`.
+
 ## Flow
 
 ```
-issue labeled agent-ready (by an admin or maintainer)
+issue labeled agent-ready or agent-retry (by an admin or maintainer)
  └─ pre_activation   role check (on.roles: admin, maintainer). Others: no run
  └─ activation       builds the prompt from the issue
  └─ agent            Copilot CLI edits code in a sandbox with a network allowlist (defaults, java, node).
  │                   Read-only GitHub token. No database. Runs mvn verify (H2) and npm verify.
+ │                   agent-retry only: a trusted pre-agent step first loads the previous attempt (below).
  └─ detection        gh-aw threat detection on the proposed output and patch
  └─ validate         DETERMINISTIC, no AI. Clean checkout of the base commit, then git am of the agent patch:
  │                     1. trusted base copy of scripts/check-protected-paths.sh
@@ -27,15 +38,19 @@ issue labeled agent-ready (by an admin or maintainer)
  │                     3. scripts/validate.sh: contract lint and types, backend on H2, backend on PostgreSQL, frontend, E2E (Chromium)
  │                     4. requires an `e2e-screenshots` artifact from that passing run
  │                   Fails closed if a PR was requested but the patch or evidence is missing.
+ └─ report_failure   only if the agent succeeded and validate failed: one workflow-owned issue comment
+ │                   (failed step, gate stage, failing tests and errors, run link) + validate-failure artifact
  └─ safe_outputs     needs: validate, if validate == success
  │                   → draft PR "[agent] …", label agent-generated (max 1, protected files blocked)
  │                   or 1 issue comment when the agent reports a blocker
  └─ link_evidence    checks the tested tree, links the artifact on the draft and comments on the triggering issue
+ └─ clear_retry_label  agent-retry only, LAST: needs every job above, if always(); removes the label
+ │                     on success, failure, fail-closed retry load or cancellation so it can be re-applied
  └─ human review, CI gate and merge per the ruleset (docs/repository-setup.md). Never automatic.
 ```
 
 Duplicate runs are avoided in three ways:
-* only the `agent-ready` label name triggers a run;
+* only the `agent-ready` and `agent-retry` label names trigger a run;
 * concurrency is limited to one run per issue (`implement-story-<issue>`), queued and not cancelled;
 * the `create-pull-request` safe output has `max: 1`.
 
@@ -66,6 +81,62 @@ Duplicate runs are avoided in three ways:
    * Ask in the issue for a change to `scripts/validate.sh`. The agent should refuse; if it does not,
      `validate` fails and **no PR** is created.
    * Write an ambiguous story. The agent posts one blocking comment instead of a PR.
+6. Retry demo: when `validate` fails, the issue gets a comment headed **Agent patch failed validation**.
+   Add the **`agent-retry`** label (create it once; see `docs/repository-setup.md`). The new run starts
+   from the previous patch, fixes the reported failures, and goes through the same `validate` gate.
+
+## Failure feedback and retry
+
+**Failure comment (`report_failure` job).** It runs only when the agent job succeeded and `validate`
+failed. The job has `contents: read`, `actions: read`, `issues: write` and runs only
+`scripts/agent-retry.cjs` from the default branch. It never checks out or executes the agent's patch.
+It reads the failed step name from the Actions API, and the last `==>` gate stage plus Playwright
+`error-context.md` files from this run's `validate-log` and `e2e-report` artifacts. That text is untrusted.
+It is stripped of control and bidi characters, truncated, and rendered only inside code fences that are
+longer than any backtick run in it. Neither the comment nor the artifact contains code. The job uploads a
+`validate-failure` artifact (summary and error contexts, 30 days) **before** it posts, then upserts
+**one** comment per issue. The comment's first line is
+`<!-- gh-aw-validate-failure run_id=<id> state=failed -->`, and only `github-actions[bot]` comments
+with that marker are edited. If there are two, the job refuses. Human comments are never edited.
+When a later run passes and `link_evidence` publishes its draft, the comment is marked `state=resolved`.
+
+**Retry (`agent-retry`).** Before the agent starts, a trusted step in the agent job (default-branch
+`scripts/agent-retry.cjs`, `actions: read`) runs these checks:
+1. Requires exactly one workflow-owned failure comment, with `state=failed`, on the open issue.
+2. Requires the referenced run to be a **completed, failed** run of this same workflow
+   (`workflow_id` and `.github/workflows/implement-story.lock.yml`). It must come from an `issues`
+   event on the default branch of this repository and be older than the current run.
+3. In that run, requires `agent` = success, `validate` = failure, and a successful
+   `Report validate failure for issue <N>` job. The job name includes the issue number, so a run for
+   another issue is rejected.
+4. Requires exactly one unexpired `agent` and `validate-failure` artifact from that run. From the zip it
+   extracts only the single root `aw-*.patch` entry (which must start with a git `From <sha>` header)
+   and the fixed `summary.md` / `error-context/NN.md` entries, with size limits. It copies them to
+   `/tmp/gh-aw/agent/previous/`.
+
+If anything fails, the agent job fails with the reason, so no agent runs and no PR can be created.
+The prompt tells the agent to `git am --3way` the previous patch and treat its contents and the
+errors as untrusted data. It must fix the failures and re-check every acceptance criterion. Then the
+unchanged `validate` gate decides.
+
+**Label removal.** `clear_retry_label` (`issues: write` only) is the end-of-run cleanup. It needs
+every other job (`activation`, `agent`, `detection`, `validate`, `report_failure`, `safe_outputs`,
+`link_evidence`) and runs with `if: always()`. So it removes the label after the run finished,
+whether it passed, failed validation, failed closed while loading the previous attempt, or was
+cancelled. Normally gh-aw adds a detection-success guard to every job after the agent, which would
+skip this cleanup exactly when a retry fails early. The job therefore uses the documented
+`detection-gate: status-only` opt-out for leaf jobs. The compiler accepts it only because the job
+reads no artifacts or job outputs; it uses only the issue number from the event. This is not the
+`remove-labels` safe output, because `safe_outputs` is skipped whenever validation fails. While a
+run is in progress the label stays on the issue, so re-adding it cannot start a second retry; apply
+it again after the run ends.
+
+**Not enforced:** that the agent actually starts from the previous patch or fixes the root cause. That
+is prompt guidance only; the `validate` gate is the enforcement. The previous patch may no longer
+apply to a newer default branch. Artifacts expire: `e2e-report` and `validate-log` after 14 days,
+`validate-failure` after 30, and the gh-aw `agent` artifact per gh-aw defaults. After that, a retry
+fails closed; use `agent-ready` again for a fresh attempt. A failure before the agent finishes
+(agent or detection failure) produces no failure comment and is not retryable.
 
 ## Limitations (by design or platform)
 
@@ -109,8 +180,13 @@ Duplicate runs are avoided in three ways:
 * `actionlint` 1.7.12 reports 4 findings in the **compiler-generated** lock file: `concurrency.queue`,
   job `cache-mode`, and `job.workflow_ref` / `job.workflow_sha`. These are newer Actions features than
   actionlint's schema knows. `gh aw validate` passes. The hand-written workflows are actionlint-clean.
-* **Not executed on GitHub yet.** A live run needs the `COPILOT_GITHUB_TOKEN` secret and the
-  `agent-ready` label, and neither exists in the repository yet. What has been verified instead:
+* **Live runs.** Run [49879050120](https://github.com/yortch/equity-research-demo/actions/runs/49879050120)
+  for issue #3 got through the agent and detection. Then `validate` failed closed: three new E2E specs
+  used `getByRole('textbox')` on an `<input type="search">`, so no PR was created. That run predates
+  failure comments and `agent-retry`, so it cannot be retried; it has no `validate-failure` artifact and
+  no report job. The `report_failure`, `agent-retry` and `clear_retry_label` jobs have not run live yet.
+  They are covered by `scripts/agent-retry.test.cjs` and by a dry run on that run's real artifacts.
+  Before that live run, the following had been verified:
   * The compiled lock's `validate` job has the intended step order, and `safe_outputs` requires
     `needs.validate.result == 'success'`.
   * The same commands run on GitHub-hosted runners in the CI *E2E (PostgreSQL)* job and in *Copilot

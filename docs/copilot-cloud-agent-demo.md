@@ -14,7 +14,9 @@ Checked against GitHub Docs in December 2026:
 
 | File | Purpose |
 |---|---|
-| `.github/copilot-instructions.md` | Contract-first workflow, H2 and PostgreSQL test commands, protected files, PR expectations |
+| `.github/agents/implement-story.agent.md` | Custom agent **`implement-story`**: the shared story rules (generated copy of `.github/shared/story-rules.md`) plus cloud agent validation (`scripts/validate.sh`: H2, PostgreSQL, frontend, E2E), browser screenshots and PR requirements. `disable-model-invocation: true`, so it runs only when selected |
+| `.github/shared/story-rules.md` | Single source of the story rules, also included by the gh-aw prompt. CI (`node scripts/story-rules.cjs --check`) fails if the agent copy drifts |
+| `.github/copilot-instructions.md` | Repository layout and test commands for every Copilot task; points to the shared rules and the custom agent |
 | `.github/workflows/copilot-setup-steps.yml` | Single `copilot-setup-steps` job. Java 21 (Temurin) and Maven cache, Node 24 and `npm ci`, `./mvnw test-compile`, contract lint and type check, an isolated, disposable **PostgreSQL 17** container (random per-session password, `scripts/start-test-postgres.sh`) seeded with `synthetic-test-v1` by running `./mvnw verify -Ppostgres`, Chromium, and an E2E smoke run (`npm run e2e`). Exports `ERD_TEST_DB_*` for the agent |
 | `docs/demo-issues/minimum-upside-filter.md` | Ready-to-file story with acceptance criteria and edge cases. Deliberately **not implemented** |
 | `.github/ISSUE_TEMPLATE/agent-story.yml` | Issue form for further stories |
@@ -47,8 +49,13 @@ Checked against GitHub Docs in December 2026:
 
 1. **File the story.** Copy `docs/demo-issues/minimum-upside-filter.md` into a new issue, or use
    *New issue → Agent story*. Do not add `agent-ready`.
-2. **Assign it.** In the issue, choose *Assignees → Copilot*, with the repository, base branch `main`
-   and an optional extra prompt.
+2. **Assign it.** In the issue, choose *Assignees → Copilot*. In the dialog, keep the repository and
+   base branch `main`, open the **agent dropdown** and select **`implement-story`**, then add an optional
+   extra prompt.
+   * The dropdown lists custom agents from the default branch, so `.github/agents/implement-story.agent.md`
+     must be merged to `main` first. Without a selection, the default agent runs and only
+     `copilot-instructions.md` (which points to the shared rules) is applied.
+   * `@copilot` comments on a PR created by the custom agent continue with the same agent.
    * Alternatives: the agents panel at github.com/copilot/agents, `@copilot` in a PR comment, or the
      GitHub CLI or MCP.
    * Copilot reacts with 👀 and opens a **draft PR** on `copilot/<slug>` almost immediately, *before*
@@ -90,7 +97,8 @@ Checked against GitHub Docs in December 2026:
 | When the PR appears | Draft opened **immediately**, before validation | Draft opened **only after** `validate` passes |
 | Pre-publication deterministic gate | None. CI runs only after a human approves the workflow run, and the ruleset blocks merge | `safe_outputs` `needs: validate` |
 | PR screenshots | Agent instructed to embed browser captures after its E2E run; reviewers verify them and check the separate CI artifact | Workflow automatically links its passing validation artifact after checking the PR head tree; no inline images |
-| Iteration | Conversational, through `@copilot` review comments | Re-run by removing and re-adding the label (new run) |
+| Instructions | Custom agent `implement-story`: shared rules (verified copy) + cloud specifics | Prompt: shared rules (runtime import) + gh-aw specifics |
+| Iteration | Conversational, through `@copilot` review comments (same custom agent) | `agent-retry` label: new run starting from the last failed run's verified patch and errors |
 | Write access | Pushes to its `copilot/` branch; a separate default-branch job comments on the issue | The agent has none; `safe_outputs` opens the PR and `link_evidence` updates the PR description and issue evidence |
 | Protected files | Instructions, then CI *Agent guardrails* and CODEOWNERS | gh-aw `protected-files: blocked`, the `validate` job, then CI |
 | Cost | Copilot premium requests and Actions minutes | Copilot requests (`COPILOT_GITHUB_TOKEN`) and Actions minutes |
@@ -135,7 +143,10 @@ tested revision; old comments are not proof for later pushes. No approval or mer
 * The draft PR is public to repository readers before any validation. Validation happens at review
   time, not at publication time.
 * Instructions are guidance, not enforcement. Enforcement of protected paths is the CI guardrail and
-  Code Owner review.
+  Code Owner review. That includes the custom agent: selecting `implement-story` does not prove it ran
+  `scripts/validate.sh` or embedded screenshots; CI and the reviewer check.
+* The custom agent copy of the shared rules is enforced to be identical to `.github/shared/story-rules.md`
+  by CI, not by GitHub: custom agent profiles cannot include other files.
 * The guardrail recognises agent PRs by the `copilot/` head branch, the `Copilot` author or the
   `agent-generated` label. A human-authored PR is not checked by it; CODEOWNERS covers those files.
 * If a setup step fails, Copilot **skips the remaining setup steps and continues**. For example, if

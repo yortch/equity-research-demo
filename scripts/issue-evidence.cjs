@@ -150,7 +150,7 @@ async function cloud(github, ctx) {
 async function agentic(github, ctx, pr, artifactId) {
   const repo = ctx.payload.repository;
   assert(ctx.eventName === 'issues' && ctx.payload.action === 'labeled' &&
-    ctx.payload.label.name === 'agent-ready' && !ctx.payload.issue.pull_request &&
+    ['agent-ready', 'agent-retry'].includes(ctx.payload.label.name) && !ctx.payload.issue.pull_request &&
     pr.draft && pr.state === 'open' && pr.head.repo.id === repo.id && pr.base.repo.id === repo.id &&
     pr.base.ref === repo.default_branch, 'Unexpected trigger or draft');
   const run = { id: ctx.runId, head_sha: ctx.sha, run_attempt: Number(process.env.GITHUB_RUN_ATTEMPT) };

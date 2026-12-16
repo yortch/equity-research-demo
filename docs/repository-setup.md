@@ -60,11 +60,14 @@ With a single-maintainer repository you therefore need a second human reviewer.
 
 * **Labels:**
   * `agent-ready` is the trigger for the gh-aw path.
+  * `agent-retry` retries a failed gh-aw attempt from its verified patch and errors. The workflow removes it at the
+    end of every run (pass, fail or cancel), so it can be re-applied. gh-aw does not create labels; create it once.
   * `agent-generated` is applied to gh-aw PRs and enables the CI agent guardrails.
   * `story` is used by the issue template.
 
   ```bash
   gh label create agent-ready -c 0E8A16 -d "Story is complete; run the gh-aw implementer"
+  gh label create agent-retry -c FBCA04 -d "Retry the failed gh-aw attempt from its patch and errors"
   gh label create agent-generated -c 5319E7 -d "Opened by an agent workflow"
   gh label create story -c C5DEF5
   ```
@@ -82,4 +85,5 @@ With a single-maintainer repository you therefore need a second human reviewer.
 | CI green on H2 **and** PostgreSQL, including E2E, before merge | Ruleset required check `CI gate` | Same as above |
 | gh-aw PR only after deterministic validation | `safe_outputs` `needs: validate` in the compiled lock file | Lock file is not edited by hand; CI fails if it is stale |
 | Agents cannot change pipeline, gate, build, config or fixtures | `scripts/check-protected-paths.sh` in the gh-aw `validate` job and CI `Agent guardrails`, plus gh-aw `protected-files: blocked` | PR is identifiable as an agent PR (branch `copilot/`, author Copilot, or label `agent-generated`); Code Owner review covers the rest |
+| Both agent paths get the same story rules | CI `node scripts/story-rules.cjs --check`: the `implement-story` custom agent copy equals `.github/shared/story-rules.md`, and the gh-aw prompt imports it exactly once | Checks text only; following the rules is not enforced. Both files are under protected `.github/` |
 | No access to production data | No credentials or production hosts exist anywhere; database allowlists in config and the Maven enforcer | Nobody adds secrets or hosts. CODEOWNERS covers config |
