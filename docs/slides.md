@@ -1,8 +1,9 @@
 # Slide deck
 
-`slides/index.html` is a self-contained, static HTML deck on the agentic development model and how this
-repository implements it: both agent paths, their pros and cons, the engineer approval gate, and the
-known gaps. It needs no build step and has no external dependencies, so it works offline. The diagrams
+`slides/index.html` is a self-contained, static HTML deck on automating SDLC stages with agents and how
+this repository implements it: an example story, both agent paths (GitHub Copilot cloud agent and
+GitHub Agentic Workflows) with their pros and cons, and the engineer approval gate. Known gaps and setup
+items are in [repository-setup.md](repository-setup.md). It needs no build step and has no external dependencies, so it works offline. The diagrams
 are inline SVG.
 
 * **Navigate:** `←` / `→` (or Space, Page Up/Down), the on-screen buttons, or swipe. `Home` / `End`,

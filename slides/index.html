@@ -141,7 +141,30 @@
   .ov-num { display: none; position: absolute; top: .6rem; right: .8rem; font: 600 .8rem var(--mono); color: var(--green); }
   body.overview .ov-num { display: block; }
 
+  .sdlc { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .6rem; margin-top: .6rem; }
+  .stage { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: .9rem .8rem; display: flex; flex-direction: column; gap: .35rem;
+    opacity: 0; transform: translateY(8px); transition: opacity .4s ease, transform .4s ease, border-color .2s; }
+  .slide.active .stage { opacity: 1; transform: none; }
+  .slide.active .stage:nth-child(2) { transition-delay: .1s; } .slide.active .stage:nth-child(3) { transition-delay: .2s; }
+  .slide.active .stage:nth-child(4) { transition-delay: .3s; } .slide.active .stage:nth-child(5) { transition-delay: .4s; }
+  .slide.active .stage:nth-child(6) { transition-delay: .5s; }
+  .stage b { font-size: 1.05rem; } .stage span { color: var(--muted); font-size: .88rem; }
+  .stage em { font: 600 .7rem/1 var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .1em; margin-top: auto; }
+  .stage.agent { border-color: var(--green-d); background: var(--green-bg); } .stage.agent em { color: var(--green); }
+  .stage.human em { color: var(--amber); }
+  .stage:hover { border-color: var(--green); }
+  .sdlc-bracket { margin: .5rem calc(100% / 6 + .1rem) 0; border: 2px solid var(--green-d); border-top: 0; height: 1rem; border-radius: 0 0 10px 10px; position: relative; }
+  .sdlc-bracket span { position: absolute; left: 50%; top: 1.3rem; transform: translateX(-50%); white-space: nowrap; font: 600 .75rem/1 var(--mono); color: var(--green); letter-spacing: .08em; text-transform: uppercase; }
+  .flowline { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.4rem; font: 600 .85rem/1 var(--mono); }
+  .flowline span { padding: .6rem .8rem; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+  .flowline span.det { border-color: var(--green-d); border-style: dashed; color: var(--green); }
+  .flowline span.hum { border-color: #9e6a03; color: var(--amber); }
+  .flowline i { color: var(--green); font-style: normal; }
+  .big-point { border-left: 3px solid var(--green); background: var(--green-bg); padding: .7rem .9rem; border-radius: 0 8px 8px 0; margin: .4rem 0 .9rem; display: flex; flex-direction: column; gap: .3rem; }
+  .big-point b { font-size: 1.1rem; } .big-point span { color: var(--text); font-size: .95rem; }
+  .big-point.bad { border-left-color: var(--red); background: rgba(248,81,73,.08); }
   @media (max-width: 900px) {
+    .sdlc { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sdlc-bracket { display: none; }
     .g2, .g3, .detail .cols, .diagram-wrap { grid-template-columns: 1fr; }
     .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .help { display: none; }
@@ -165,33 +188,81 @@
   <p class="muted" style="margin-top:2rem;font-size:.85rem">Navigate with <code>←</code> <code>→</code>, the buttons or swipe · <code>O</code> overview · <code>F</code> fullscreen · diagrams are clickable</p>
 </section>
 
-<section class="slide" data-title="The model">
-  <div class="kicker">The requirement</div>
-  <h2>Automate everything between picking up a story and producing a validated PR</h2>
+<section class="slide" data-title="Automating the SDLC">
+  <div class="kicker">Agentic development</div>
+  <h2>Automate the stages <i>between</i> a well-defined story and a reviewed PR</h2>
+  <div class="sdlc">
+    <div class="stage human"><b>Plan</b><span>Story &amp; acceptance criteria</span><em>engineer</em></div>
+    <div class="stage agent"><b>Code</b><span>Read the codebase, implement</span><em>agent</em></div>
+    <div class="stage agent"><b>Data</b><span>Isolated dev/test database</span><em>agent</em></div>
+    <div class="stage agent"><b>Test</b><span>Unit, comparison, end-to-end</span><em>agent</em></div>
+    <div class="stage agent"><b>Propose</b><span>PR with code &amp; evidence</span><em>agent</em></div>
+    <div class="stage human"><b>Review</b><span>Approve &amp; merge</span><em>engineer</em></div>
+  </div>
+  <div class="sdlc-bracket"><span>automated by an agent, inside guardrails</span></div>
+  <div class="grid g3" style="margin-top:2.6rem">
+    <div class="card"><h3 class="green">Why</h3><p class="muted">The mechanical work between "picked up" and "ready for review" takes most of a story's elapsed time.</p></div>
+    <div class="card"><h3 class="green">What changes</h3><p class="muted">Engineers spend their time on architecture, acceptance criteria, review and the quality of the pipeline.</p></div>
+    <div class="card hl"><h3 class="green">What doesn't</h3><p class="muted">An engineer stays the final approval gate. Nothing merges or is promoted without a human.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-title="Example story">
+  <div class="kicker">An example story · issue #2</div>
+  <h2>The input is a well-defined story with testable acceptance criteria</h2>
   <div class="grid g2">
     <div class="card">
-      <h3>The workflow we want</h3>
-      <ol>
-        <li>An issue or story is assigned to a cloud development agent.</li>
-        <li>The agent retrieves the source code and works on the change.</li>
-        <li>It connects to an approved dev/test database, or mounts an isolated one, to validate against realistic data.</li>
-        <li>It runs the required tests, including A/B or comparison testing, against the acceptance criteria.</li>
-        <li>If validation succeeds, it creates a PR with the code changes and test results.</li>
-        <li>An engineer reviews and approves the PR before anything merges.</li>
-      </ol>
-    </div>
-    <div class="card hl">
-      <h3>What this is not</h3>
-      <p>It doesn't remove engineers. The agent owns the <i>implementation and validation</i> of a <b>well-defined</b> story. Engineers own:</p>
+      <h3>Open company research from a shareable link</h3>
+      <p class="muted">As an equity analyst, I want to share a link to a company's research panel so a colleague can open the same company directly.</p>
+      <h3 style="margin-top:1rem">Acceptance criteria</h3>
       <ul class="check">
-        <li>writing testable acceptance criteria</li>
-        <li>architecture and the API contract</li>
-        <li>review, approval and merge</li>
-        <li>the pipeline, gate and guardrails themselves</li>
+        <li>Selecting a ticker updates the URL with <code>?ticker=…</code> without a reload, keeping the other filters</li>
+        <li>Opening <code>/?ticker=AURX</code> opens the AURX detail panel, even if it's filtered out of the table</li>
+        <li>Closing the panel removes only <code>ticker</code>; Back and Forward restore the panel state</li>
+        <li>An invalid ticker shows a dismissible message; an unknown ticker shows the not-found state</li>
+        <li>New Playwright E2E tests pass in CI and the PR includes screenshots of the new states</li>
       </ul>
-      <p class="muted" style="margin-top:.8rem">This repo is a small demo app built around that model: a fictional equity-research coverage list. It uses React + TypeScript, Spring Boot (Java 21) and an OpenAPI contract, with <b>synthetic data only</b>.</p>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card hl"><h3 class="green">Why this works for an agent</h3><ul class="check">
+        <li>Every criterion is observable and testable</li>
+        <li>Edge cases are written down, not left to guesswork</li>
+        <li>Scope is explicit: no API contract, database or auth changes</li>
+        <li>The evidence an engineer expects is defined up front</li>
+      </ul></div>
+      <div class="card"><h3>Outcome</h3><p class="muted">Implemented by Copilot cloud agent in <b>PR #5</b> and merged after engineer review. Stories use the issue form <code>.github/ISSUE_TEMPLATE/agent-story.yml</code>.</p></div>
     </div>
   </div>
+</section>
+
+<section class="slide" data-title="Copilot cloud agent">
+  <div class="kicker">Approach 1 · GitHub Copilot cloud agent</div>
+  <h2>Assign an issue to Copilot; it works in its own environment and opens a PR</h2>
+  <div class="grid g3">
+    <div class="card"><h3 class="green">What it is</h3><p class="muted">GitHub's built-in autonomous coding agent. It runs in an ephemeral development environment powered by GitHub Actions, explores the repository, makes changes, runs builds and tests, and pushes to a <code>copilot/*</code> branch.</p></div>
+    <div class="card"><h3 class="green">How you use it</h3><p class="muted">Assign an issue to <b>Copilot</b> (optionally picking a custom agent), or start a task from the agents panel. It opens a draft PR, shows a live session log, and responds to <code>@copilot</code> review comments.</p></div>
+    <div class="card hl"><h3 class="green">In this repo</h3><ul class="check">
+      <li><code>.github/agents/implement-story.agent.md</code>: custom agent with the story rules</li>
+      <li><code>copilot-setup-steps.yml</code>: Java, Node, browsers and a seeded PostgreSQL</li>
+      <li><code>.github/copilot-instructions.md</code>: repository guidance</li>
+    </ul></div>
+  </div>
+  <div class="flowline"><span>Assign issue</span><i>→</i><span>Session on Actions</span><i>→</i><span>Draft PR, updated as it works</span><i>→</i><span>CI on PR head</span><i>→</i><span class="hum">Engineer review</span></div>
+</section>
+
+<section class="slide" data-title="GitHub Agentic Workflows">
+  <div class="kicker">Approach 2 · GitHub Agentic Workflows (gh-aw)</div>
+  <h2>Write the workflow in Markdown; compile it to GitHub Actions with guardrails</h2>
+  <div class="grid g3">
+    <div class="card"><h3 class="green">What it is</h3><p class="muted">An open-source GitHub CLI extension. A Markdown file with YAML frontmatter (triggers, permissions, tools, network, safe outputs) plus a natural-language prompt compiles into a standard Actions <code>.lock.yml</code>.</p></div>
+    <div class="card"><h3 class="green">How it runs</h3><p class="muted">The AI agent runs in a firewalled sandbox with a <b>read-only</b> token. It can only <i>request</i> writes. Separate jobs, ordinary deterministic Actions steps, perform them through <b>safe outputs</b> after detection and your own checks.</p></div>
+    <div class="card hl"><h3 class="green">In this repo</h3><ul class="check">
+      <li><code>.github/workflows/implement-story.md</code> and its compiled lock</li>
+      <li>Triggered by the <code>agent-ready</code> label (admins and maintainers only)</li>
+      <li>A <code>validate</code> job runs before any PR is created</li>
+    </ul></div>
+  </div>
+  <div class="flowline"><span>Label issue</span><i>→</i><span>Sandboxed agent → patch</span><i>→</i><span class="det">Deterministic validate</span><i>→</i><span>Draft PR (only if green)</span><i>→</i><span class="hum">Engineer review</span></div>
 </section>
 
 <section class="slide" data-title="Six steps mapped">
@@ -292,7 +363,7 @@
 </section>
 
 <section class="slide" data-title="Cloud agent">
-  <div class="kicker">Path 1 of 2 · Copilot cloud agent</div>
+  <div class="kicker">Approach 1 · how it runs here</div>
   <h2>GitHub Copilot cloud agent + the <code>implement-story</code> custom agent</h2>
   <div class="grid g2">
     <div class="card">
@@ -324,7 +395,7 @@
 </section>
 
 <section class="slide" data-title="gh-aw">
-  <div class="kicker">Path 2 of 2 · GitHub Agentic Workflows</div>
+  <div class="kicker">Approach 2 · how it runs here</div>
   <h2>GitHub Agentic Workflows: <code>implement-story.md</code> → compiled lock file</h2>
   <div class="diagram-wrap">
     <svg class="diagram" id="awflow" viewBox="0 0 640 400" role="img" aria-label="gh-aw job graph">
@@ -361,25 +432,21 @@
 
 <section class="slide" data-title="gh-aw pros/cons">
   <div class="kicker">gh-aw · trade-offs</div>
-  <h2>gh-aw: the PR exists only after deterministic validation</h2>
+  <h2>gh-aw: deterministic steps around the agent, at the cost of user experience</h2>
   <div class="grid g2">
-    <div class="card hl"><h3 class="green">Pros</h3><ul class="check">
-      <li><b>Pre-publication gate:</b> <code>safe_outputs</code> <code>needs: validate</code>. No PR unless the full gate passes on a clean checkout</li>
-      <li>Agent has a <b>read-only</b> token in a firewalled sandbox (allowlist: defaults, java, node); writes go only through safe outputs</li>
-      <li>Protected files blocked twice: gh-aw <code>protected-files</code> and a trusted copy of <code>check-protected-paths.sh</code></li>
-      <li>Threat detection on the agent's output and patch</li>
-      <li>Failure comment plus provenance-checked <code>agent-retry</code> from the previous patch</li>
-      <li>Evidence link bound to the exact tested Git tree</li>
-      <li>The whole pipeline is code, reviewed like code</li>
-    </ul></div>
-    <div class="card"><h3 style="color:var(--red)">Cons</h3><ul class="cross">
-      <li>More moving parts: source + compiled lock (CI checks it's current), version pinning</li>
-      <li>Agent can't reach a database or run E2E inside the sandbox, so it can't iterate on those failures within a run</li>
-      <li>Sandbox environment quirks, e.g. a private npm mirror in the lockfile and a root-owned <code>~/.m2</code> (both fixed in PR #10)</li>
-      <li>Needs a <code>COPILOT_GITHUB_TOKEN</code> secret and the trigger labels</li>
-      <li>Evidence is a downloadable artifact link, not inline images</li>
-      <li>Iteration means new runs, not a conversation</li>
-    </ul></div>
+    <div class="card hl"><h3 class="green">Pros</h3>
+      <div class="big-point"><b>Deterministic steps</b><span>Validation, PR creation and evidence are plain Actions jobs, not AI. A PR exists only after <code>validate</code> passes on a clean checkout.</span></div>
+      <ul class="check">
+        <li>Sandboxed agent with a read-only token and a network allowlist</li>
+        <li>Protected files blocked; threat detection on the patch</li>
+        <li>The whole pipeline is code, reviewed like code</li>
+      </ul></div>
+    <div class="card"><h3 style="color:var(--red)">Cons</h3>
+      <div class="big-point bad"><b>User experience, compared with the cloud agent</b><span>Triggered by a label, not an assignment. No live session or conversation on the PR; iterating means a new run (<code>agent-retry</code>). Evidence is an artifact link, not inline images.</span></div>
+      <ul class="cross">
+        <li>More to own: source, compiled lock, secret, labels</li>
+        <li>No database or E2E inside the agent sandbox</li>
+      </ul></div>
   </div>
 </section>
 
@@ -459,74 +526,6 @@
   </div>
 </section>
 
-<section class="slide" data-title="Guardrails">
-  <div class="kicker">Guardrails · enforced vs instructed</div>
-  <h2>Be explicit about what is enforced and what is only instructed</h2>
-  <div class="card"><table>
-    <tr><th>Guarantee</th><th>Mechanism</th><th>Kind</th></tr>
-    <tr><td>gh-aw PR only after validation</td><td><code>safe_outputs</code> <code>needs: validate</code> in the compiled lock</td><td><span class="pill g">enforced</span></td></tr>
-    <tr><td>Agents can't change the pipeline or gate</td><td><code>check-protected-paths.sh</code> (trusted copy), gh-aw <code>protected-files</code>, CODEOWNERS</td><td><span class="pill g">enforced</span></td></tr>
-    <tr><td>Both paths get the same story rules</td><td><code>.github/shared/story-rules.md</code>; <code>story-rules.cjs --check</code> in CI</td><td><span class="pill g">enforced (text)</span></td></tr>
-    <tr><td>Isolated, synthetic data only</td><td>Target guard, allowlists, disposable containers, random credentials</td><td><span class="pill g">enforced</span></td></tr>
-    <tr><td>Evidence matches what was tested</td><td>Tree hash (gh-aw); exact head, run and artifact provenance (issue-evidence)</td><td><span class="pill g">enforced</span></td></tr>
-    <tr><td>Retry starts from verified input</td><td><code>agent-retry.cjs</code> provenance checks; fails closed</td><td><span class="pill g">enforced</span></td></tr>
-    <tr><td>Agent writes good tests, runs the gate, fixes root causes</td><td>Prompt, custom agent, <code>copilot-instructions.md</code></td><td><span class="pill a">instructed</span></td></tr>
-    <tr><td>Human approval before merge</td><td>Branch ruleset + required <code>CI gate</code></td><td><span class="pill r">needs setup</span></td></tr>
-  </table></div>
-</section>
-
-<section class="slide" data-title="Track record">
-  <div class="kicker">What actually happened</div>
-  <h2>Three stories delivered; the failures were reported and fixed</h2>
-  <div class="grid g2">
-    <div class="timeline">
-      <div class="tl"><b>#1 Rating breakdown</b> → <span class="pill g">PR #4 merged</span><br><span class="muted">Cloud agent (<code>copilot/</code> branch). Buy/Hold/Sell counts that follow the filters.</span></div>
-      <div class="tl"><b>#2 Shareable company link</b> → <span class="pill g">PR #5 merged</span><br><span class="muted">Cloud agent. A <code>?ticker=</code> deep link opens the company detail.</span></div>
-      <div class="tl bad"><b>#3 Search, gh-aw attempt 1</b> → <span class="pill r">validate failed</span><br><span class="muted">E2E selector <code>textbox</code> instead of <code>searchbox</code>. No PR was created, as designed.</span></div>
-      <div class="tl"><b>Feedback loop added</b> → PR #8<br><span class="muted"><code>report_failure</code> comment, <code>agent-retry</code>, selector rule in the shared rules.</span></div>
-      <div class="tl warn"><b>#3 attempt 2</b> → <span class="pill a">agent blocked</span><br><span class="muted">Sandbox couldn't install dependencies; the agent refused to disable TLS and reported the blocker.</span></div>
-      <div class="tl"><b>Sandbox fixed</b> → PR #10<br><span class="muted">Public npm registry in the lockfile, writable Maven home, pre-installed dependencies.</span></div>
-      <div class="tl"><b>#3 Search, gh-aw</b> → <span class="pill g">PR #11 merged</span><br><span class="muted">Opened by <code>github-actions</code> only after <code>validate</code> passed; reviewed and merged by an engineer.</span></div>
-    </div>
-    <div class="card hl" style="align-self:start">
-      <h3>Lessons</h3>
-      <ul class="check">
-        <li>The deterministic gate did its job: a broken patch never became a PR.</li>
-        <li>Fail closed, then make failures <b>actionable</b> (comments, retry input).</li>
-        <li>Agent environments need the same care as CI environments.</li>
-        <li>Encode recurring review findings as rules (e.g. E2E selectors) in one shared file.</li>
-        <li>Engineer time moved to writing criteria, reviewing evidence and improving the pipeline.</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-title="Gaps & setup">
-  <div class="kicker">Known gaps &amp; setup items</div>
-  <h2>Before you rely on it: what's still open</h2>
-  <div class="grid g2">
-    <div class="card">
-      <h3 style="color:var(--amber)">Repository settings (files can't do this)</h3>
-      <ul class="warn">
-        <li><b>The branch ruleset on <code>main</code> isn't configured yet.</b> Required check, approvals and an empty bypass list are documented, not active.</li>
-        <li><b>CODEOWNERS uses the <code>@OWNER</code> placeholder.</b> Replace it with the reviewing team.</li>
-        <li>Actions: require approval for agent workflow runs; keep the default <code>GITHUB_TOKEN</code> read-only.</li>
-        <li>gh-aw: <code>COPILOT_GITHUB_TOKEN</code> secret and the <code>agent-ready</code> / <code>agent-retry</code> labels.</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3 style="color:var(--amber)">Platform limits</h3>
-      <ul class="warn">
-        <li>The cloud agent opens its draft PR before validation; rules are guidance until CI runs.</li>
-        <li>The gh-aw agent can't run PostgreSQL or E2E inside its sandbox.</li>
-        <li>A gh-aw run that ends on a blocker isn't retryable; start a fresh <code>agent-ready</code> attempt.</li>
-        <li>Evidence checks verify references and provenance, not image contents.</li>
-        <li>Results are only as good as the acceptance criteria: stories must be well-defined.</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
 <section class="slide title-slide" data-title="Summary">
   <div class="kicker">Summary</div>
   <h1>The agent does the work.<br><span>The engineer decides.</span></h1>
@@ -537,7 +536,6 @@
   </div>
   <p class="muted" style="margin-top:2rem">Repository: <a href="https://github.com/yortch/equity-research-demo">github.com/yortch/equity-research-demo</a> · docs: <code>docs/copilot-cloud-agent-demo.md</code>, <code>docs/gh-aw-demo.md</code>, <code>docs/repository-setup.md</code></p>
 </section>
-
 </div>
 
 <div class="bar"><i id="progress"></i></div>
