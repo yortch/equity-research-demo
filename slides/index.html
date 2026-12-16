@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic development: story → validated PR → engineer approval</title>
+<meta name="description" content="How the equity-research-demo repository implements an agentic development model with GitHub Copilot cloud agent and GitHub Agentic Workflows, with engineers as the final approval gate.">
+<style>
+  :root {
+    --bg: #010409; --panel: #0d1117; --panel2: #161b22; --border: #30363d;
+    --text: #e6edf3; --muted: #8b949e; --green: #3fb950; --green-d: #238636; --green-bg: rgba(46,160,67,.15);
+    --amber: #d29922; --red: #f85149;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; overflow: hidden; }
+  a { color: var(--green); }
+  code { font-family: var(--mono); font-size: .86em; background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: .05em .4em; }
+
+  .deck { position: fixed; inset: 0; }
+  .slide { position: absolute; inset: 0; padding: 4.2vh 5vw 9vh; display: flex; flex-direction: column;
+    opacity: 0; visibility: hidden; transform: translateX(3vw); transition: opacity .35s ease, transform .35s ease, visibility .35s; overflow: auto; }
+  .slide.active { opacity: 1; visibility: visible; transform: none; }
+  .slide.prev { transform: translateX(-3vw); }
+  .slide::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(1200px 500px at 85% -10%, rgba(46,160,67,.12), transparent 60%); }
+  .kicker { color: var(--green); font: 600 .8rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; margin-bottom: .8rem; }
+  h1 { font-size: clamp(2rem, 4.4vw, 3.6rem); line-height: 1.1; margin: 0 0 1rem; letter-spacing: -.02em; }
+  h2 { font-size: clamp(1.4rem, 2.5vw, 2.1rem); line-height: 1.15; margin: 0 0 1.1rem; letter-spacing: -.01em; }
+  h3 { font-size: 1.05rem; margin: 0 0 .5rem; }
+  p { margin: .3rem 0 .8rem; }
+  .lead { font-size: clamp(1rem, 1.5vw, 1.3rem); color: var(--muted); max-width: 70ch; }
+  .muted { color: var(--muted); }
+  .green { color: var(--green); }
+  .small { font-size: .6em; }
+  .grid { display: grid; gap: 1.1rem; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.1rem; }
+  .card.hl { border-color: var(--green-d); box-shadow: 0 0 0 1px rgba(46,160,67,.25) inset; }
+  ul, ol { margin: .3rem 0; padding-left: 1.2rem; } li { margin: .25rem 0; }
+  ul.check, ul.cross, ul.warn { list-style: none; padding-left: 0; }
+  ul.check li::before { content: "✓"; color: var(--green); font-weight: 700; margin-right: .5rem; }
+  ul.cross li::before { content: "✕"; color: var(--red); font-weight: 700; margin-right: .5rem; }
+  ul.warn li::before { content: "!"; color: var(--amber); font-weight: 800; margin-right: .6rem; }
+  .pill { display: inline-block; font: 600 .72rem/1 var(--mono); padding: .3rem .55rem; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .pill.g { color: var(--green); border-color: var(--green-d); background: var(--green-bg); }
+  .pill.a { color: var(--amber); border-color: #9e6a03; background: rgba(187,128,9,.15); }
+  .pill.r { color: var(--red); border-color: #da3633; background: rgba(248,81,73,.1); }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; vertical-align: top; padding: .55rem .7rem; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; }
+  td:first-child { color: var(--muted); }
+  .title-slide { justify-content: center; }
+  .title-slide h1 span { color: var(--green); }
+  .prompt { font-family: var(--mono); color: var(--green); font-size: 1rem; margin-top: 1.5rem; }
+  .prompt::before { content: "$ "; color: var(--muted); }
+  .prompt::after { content: "▋"; animation: blink 1.1s steps(1) infinite; margin-left: .2rem; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+  .step { cursor: pointer; text-align: left; background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: .75rem .8rem; font: inherit; transition: border-color .2s, background .2s, transform .2s; }
+  .step:hover { border-color: var(--green-d); transform: translateY(-2px); }
+  .step.on { border-color: var(--green); background: var(--green-bg); }
+  .step b { display: block; font: 700 .75rem/1 var(--mono); color: var(--green); margin-bottom: .45rem; }
+  .step span { font-size: .88rem; }
+  .detail .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .detail h3 { color: var(--green); font-size: .8rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+
+  svg.diagram { width: 100%; height: auto; max-height: 60vh; }
+  .node rect { fill: var(--panel); stroke: var(--border); stroke-width: 1.5; transition: fill .25s, stroke .25s; }
+  .node text { fill: var(--text); font: 600 14px -apple-system, "Segoe UI", sans-serif; }
+  .node text.sub { fill: var(--muted); font: 12px ui-monospace, Menlo, monospace; }
+  .node { cursor: pointer; }
+  .node:hover rect, .node.on rect { stroke: var(--green); fill: #0f2a17; }
+  .node.gate rect { stroke: var(--green-d); stroke-dasharray: 5 4; }
+  .node.fail rect { stroke: #8e2a2a; }
+  .node.fail.on rect, .node.fail:hover rect { fill: #2a1012; stroke: var(--red); }
+  .edge { stroke: #3d444d; stroke-width: 2; fill: none; transition: stroke .25s; }
+  .edge.on { stroke: var(--green); stroke-dasharray: 8 6; animation: flow .9s linear infinite; }
+  .edge.failedge { stroke: #5a2626; }
+  .edge.failedge.on { stroke: var(--red); }
+  @keyframes flow { to { stroke-dashoffset: -28; } }
+  .lane-label { fill: var(--muted); font: 600 11px ui-monospace, Menlo, monospace; letter-spacing: .12em; }
+  .lane { fill: none; stroke: #21262d; stroke-dasharray: 4 6; }
+  .diagram-wrap { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+  .info { min-height: 12rem; }
+  .info h3 { color: var(--green); }
+  .controls { display: flex; gap: .5rem; margin-top: .7rem; flex-wrap: wrap; }
+  button.btn { font: 600 .82rem/1 var(--mono); color: var(--text); background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 6px; padding: .6rem .85rem; cursor: pointer; }
+  button.btn:hover { border-color: var(--green); color: var(--green); }
+  button.btn.primary { background: var(--green-d); border-color: var(--green-d); color: #fff; }
+  button.btn.danger { border-color: #da3633; }
+
+  .tabs { display: flex; gap: .4rem; margin-bottom: .9rem; flex-wrap: wrap; }
+  .tab { font: 600 .85rem/1 var(--mono); padding: .6rem .9rem; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--muted); cursor: pointer; }
+  .tab.on { color: var(--green); border-color: var(--green-d); background: var(--green-bg); }
+  .pane { display: none; } .pane.on { display: block; animation: fade .3s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .gate-list { display: grid; gap: .5rem; }
+  .gate-item { display: flex; gap: .8rem; align-items: flex-start; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: .65rem .9rem; cursor: pointer; transition: border-color .2s, background .2s; font-size: .92rem; }
+  .gate-item .box { flex: none; width: 1.3rem; height: 1.3rem; margin-top: .1rem; border-radius: 5px; border: 2px solid var(--border); display: grid; place-items: center; }
+  .gate-item.on { border-color: var(--green-d); background: var(--green-bg); }
+  .gate-item.on .box { background: var(--green); border-color: var(--green); }
+  .gate-item.on .box::after { content: "✓"; font-weight: 800; font-size: .85rem; color: #010409; }
+  .merge { font: 700 1rem/1 var(--mono); padding: .9rem 1rem; border-radius: 8px; border: 1px solid var(--border); color: var(--muted); text-align: center; transition: all .3s; }
+  .merge.ready { border-color: var(--green); color: #fff; background: var(--green-d); box-shadow: 0 0 24px rgba(46,160,67,.35); }
+
+  .timeline { position: relative; padding-left: 1.6rem; font-size: .92rem; }
+  .timeline::before { content: ""; position: absolute; left: .45rem; top: .3rem; bottom: .3rem; width: 2px; background: var(--border); }
+  .tl { position: relative; margin-bottom: .7rem; }
+  .tl::before { content: ""; position: absolute; left: -1.38rem; top: .35rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--bg); border: 2px solid var(--green); }
+  .tl.bad::before { border-color: var(--red); }
+  .tl.warn::before { border-color: var(--amber); }
+
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: #161b22; z-index: 5; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--green); transition: width .35s ease; box-shadow: 0 0 10px var(--green); }
+  .hud { position: fixed; right: 1.2rem; bottom: 1rem; display: flex; gap: .4rem; align-items: center; z-index: 6; }
+  .hud button { width: 2.3rem; height: 2.3rem; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; font-size: 1rem; }
+  .hud button:hover { border-color: var(--green); color: var(--green); }
+  .hud .count { font: .8rem var(--mono); color: var(--muted); min-width: 4.5rem; text-align: center; }
+  .brand { position: fixed; left: 1.2rem; bottom: 1.1rem; font: .75rem var(--mono); color: var(--muted); z-index: 6; }
+  .brand b { color: var(--green); }
+  .help { position: fixed; left: 50%; bottom: 1.1rem; transform: translateX(-50%); font: .72rem var(--mono); color: #6e7681; z-index: 6; }
+
+  body.overview .deck { overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; padding: 1.5rem 1.5rem 4rem; align-content: start; }
+  body.overview .slide { position: relative; inset: auto; opacity: 1; visibility: visible; transform: none; height: 190px; overflow: hidden;
+    padding: 1rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--panel); }
+  body.overview .slide > :not(.kicker):not(h1):not(h2):not(.ov-num) { display: none; }
+  body.overview .slide * { pointer-events: none; }
+  body.overview .slide.active { border-color: var(--green); }
+  body.overview .slide h1, body.overview .slide h2 { font-size: 1.15rem; }
+  body.overview .slide .kicker { padding-right: 1.5rem; }
+  body.overview .help { display: none; }
+  .ov-num { display: none; position: absolute; top: .6rem; right: .8rem; font: 600 .8rem var(--mono); color: var(--green); }
+  body.overview .ov-num { display: block; }
+
+  @media (max-width: 900px) {
+    .g2, .g3, .detail .cols, .diagram-wrap { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .help { display: none; }
+  }
+  @media print {
+    html, body { overflow: visible; }
+    .deck { position: static; }
+    .slide { position: relative; opacity: 1; visibility: visible; transform: none; page-break-after: always; min-height: 100vh; }
+    .hud, .bar, .help, .brand { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide title-slide" data-title="Title">
+  <div class="kicker">equity-research-demo · GitHub Copilot + GitHub Actions</div>
+  <h1>Agentic development:<br><span>story → validated PR</span>,<br>engineer approves</h1>
+  <p class="lead">A working reference implementation of the model, with two agent paths: <b>GitHub Copilot cloud agent</b> and <b>GitHub Agentic Workflows (gh-aw)</b>. Both keep the engineer as the final gate.</p>
+  <div class="prompt">gh issue edit 3 --add-label agent-ready</div>
+  <p class="muted" style="margin-top:2rem;font-size:.85rem">Navigate with <code>←</code> <code>→</code>, the buttons or swipe · <code>O</code> overview · <code>F</code> fullscreen · diagrams are clickable</p>
+</section>
+
+<section class="slide" data-title="The model">
+  <div class="kicker">The requirement</div>
+  <h2>Automate everything between picking up a story and producing a validated PR</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>The workflow we want</h3>
+      <ol>
+        <li>An issue or story is assigned to a cloud development agent.</li>
+        <li>The agent retrieves the source code and works on the change.</li>
+        <li>It connects to an approved dev/test database, or mounts an isolated one, to validate against realistic data.</li>
+        <li>It runs the required tests, including A/B or comparison testing, against the acceptance criteria.</li>
+        <li>If validation succeeds, it creates a PR with the code changes and test results.</li>
+        <li>An engineer reviews and approves the PR before anything merges.</li>
+      </ol>
+    </div>
+    <div class="card hl">
+      <h3>What this is not</h3>
+      <p>It doesn't remove engineers. The agent owns the <i>implementation and validation</i> of a <b>well-defined</b> story. Engineers own:</p>
+      <ul class="check">
+        <li>writing testable acceptance criteria</li>
+        <li>architecture and the API contract</li>
+        <li>review, approval and merge</li>
+        <li>the pipeline, gate and guardrails themselves</li>
+      </ul>
+      <p class="muted" style="margin-top:.8rem">This repo is a small demo app built around that model: a fictional equity-research coverage list. It uses React + TypeScript, Spring Boot (Java 21) and an OpenAPI contract, with <b>synthetic data only</b>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Six steps mapped">
+  <div class="kicker">Requirement → implementation</div>
+  <h2>Each step maps to concrete artifacts in the repo <span class="muted small">(click a step)</span></h2>
+  <div class="steps" id="steps">
+    <button class="step on" data-i="0"><b>01 · ASSIGN</b><span>Story to agent</span></button>
+    <button class="step" data-i="1"><b>02 · CODE</b><span>Retrieve &amp; implement</span></button>
+    <button class="step" data-i="2"><b>03 · DATA</b><span>Isolated database</span></button>
+    <button class="step" data-i="3"><b>04 · TEST</b><span>Tests &amp; comparison</span></button>
+    <button class="step" data-i="4"><b>05 · PR</b><span>PR + evidence</span></button>
+    <button class="step" data-i="5"><b>06 · APPROVE</b><span>Engineer gate</span></button>
+  </div>
+  <div class="card detail" id="stepDetail"></div>
+</section>
+
+<section class="slide" data-title="Lifecycle">
+  <div class="kicker">End-to-end lifecycle</div>
+  <h2>One issue, two possible agent paths, one engineer gate</h2>
+  <div class="diagram-wrap">
+    <svg class="diagram" id="lifecycle" viewBox="0 0 860 430" role="img" aria-label="Lifecycle diagram: issue, then Copilot cloud agent or gh-aw, then engineer">
+      <rect class="lane" x="160" y="20" width="525" height="160" rx="12"/><text class="lane-label" x="175" y="42">COPILOT CLOUD AGENT</text>
+      <rect class="lane" x="160" y="235" width="525" height="175" rx="12"/><text class="lane-label" x="175" y="257">GH-AW IMPLEMENT STORY</text>
+      <path class="edge" data-e="a" d="M140,215 C165,215 160,105 190,105"/>
+      <path class="edge" data-e="b" d="M140,215 C165,215 160,320 190,320"/>
+      <path class="edge" data-e="a" d="M330,105 L380,105"/>
+      <path class="edge" data-e="a" d="M520,105 L545,105"/>
+      <path class="edge" data-e="b" d="M330,320 L380,320"/>
+      <path class="edge" data-e="b" d="M520,320 L545,320"/>
+      <path class="edge" data-e="a" d="M670,105 C700,105 695,215 718,215"/>
+      <path class="edge" data-e="b" d="M670,320 C700,320 695,215 718,215"/>
+      <g class="node" data-n="issue" transform="translate(20,180)"><rect width="120" height="70" rx="10"/><text x="60" y="32" text-anchor="middle">Issue / story</text><text class="sub" x="60" y="52" text-anchor="middle">agent-story.yml</text></g>
+      <g class="node" data-n="cloud" transform="translate(190,70)"><rect width="140" height="70" rx="10"/><text x="70" y="32" text-anchor="middle">Cloud agent</text><text class="sub" x="70" y="52" text-anchor="middle">implement-story</text></g>
+      <g class="node" data-n="cloudpr" transform="translate(380,70)"><rect width="140" height="70" rx="10"/><text x="70" y="32" text-anchor="middle">Draft PR + CI</text><text class="sub" x="70" y="52" text-anchor="middle">copilot/* branch</text></g>
+      <g class="node" data-n="cloudev" transform="translate(545,70)"><rect width="125" height="70" rx="10"/><text x="62" y="32" text-anchor="middle">Evidence</text><text class="sub" x="62" y="52" text-anchor="middle">issue-evidence</text></g>
+      <g class="node" data-n="awagent" transform="translate(190,285)"><rect width="140" height="70" rx="10"/><text x="70" y="32" text-anchor="middle">Sandboxed agent</text><text class="sub" x="70" y="52" text-anchor="middle">AWF · read-only</text></g>
+      <g class="node gate" data-n="validate" transform="translate(380,285)"><rect width="140" height="70" rx="10"/><text x="70" y="32" text-anchor="middle">validate</text><text class="sub" x="70" y="52" text-anchor="middle">deterministic</text></g>
+      <g class="node" data-n="awpr" transform="translate(545,285)"><rect width="125" height="70" rx="10"/><text x="62" y="32" text-anchor="middle">Draft PR</text><text class="sub" x="62" y="52" text-anchor="middle">safe_outputs</text></g>
+      <g class="node gate" data-n="engineer" transform="translate(718,175)"><rect width="125" height="80" rx="10"/><text x="62" y="34" text-anchor="middle">Engineer</text><text class="sub" x="62" y="54" text-anchor="middle">review · merge</text></g>
+    </svg>
+    <div>
+      <div class="card info" id="lifeInfo"></div>
+      <div class="controls">
+        <button class="btn primary" id="playA">▶ Cloud agent</button>
+        <button class="btn primary" id="playB">▶ gh-aw</button>
+        <button class="btn" id="resetLife">Reset</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Isolated databases">
+  <div class="kicker">Step 3 · realistic data, isolated</div>
+  <h2>H2 locally, real PostgreSQL for dev/test, each with its own synthetic dataset</h2>
+  <div class="grid g3">
+    <div class="card"><span class="pill">local</span><h3 style="margin-top:.6rem">H2 in-memory</h3><p><code>synthetic-local-v1</code> · 12 companies</p><p class="muted">Zero infrastructure for demos and quick local runs. Never a substitute for PostgreSQL validation.</p></div>
+    <div class="card"><span class="pill g">dev</span><h3 style="margin-top:.6rem">PostgreSQL 17</h3><p><code>equity_dev</code> · <code>synthetic-dev-v1</code> · 10 companies</p><p class="muted">Docker Compose with passwords from a git-ignored <code>.env</code>.</p></div>
+    <div class="card hl"><span class="pill g">test</span><h3 style="margin-top:.6rem">Disposable PostgreSQL 17</h3><p><code>equity_test</code> · <code>synthetic-test-v1</code> · 14 edge-case companies</p><p class="muted"><code>scripts/start-test-postgres.sh</code> starts a fresh <code>postgres:17-alpine</code> container on 127.0.0.1 with a random per-run password, for CI, gh-aw <code>validate</code> and cloud agent setup steps.</p></div>
+  </div>
+  <div class="grid g2" style="margin-top:1rem">
+    <div class="card">
+      <h3>Fail-closed target guard</h3>
+      <ul class="check">
+        <li><code>StartupPreflight</code> + <code>TargetDatabaseGuard</code> reject a wrong profile, missing credentials, unapproved hosts or DB names, unmanaged non-empty DBs and dataset mismatches</li>
+        <li>No silent fallback to H2, no <code>flyway clean</code>, applied migrations immutable</li>
+        <li><code>mvn verify -Ppostgres</code> has its own target allowlist (Maven enforcer)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Where the agent gets a database</h3>
+      <ul>
+        <li><b>Cloud agent:</b> <code>copilot-setup-steps.yml</code> starts the test container, seeds it and exports <code>ERD_TEST_DB_*</code> into the session.</li>
+        <li><b>gh-aw:</b> no database inside the firewall sandbox. The deterministic <code>validate</code> job runs the agent's patch against its own fresh container.</li>
+        <li>No production hosts or credentials exist anywhere in the repo.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Validation gate">
+  <div class="kicker">Step 4 · tests, comparison and acceptance criteria</div>
+  <h2><code>scripts/validate.sh</code>: one gate for CI, gh-aw and engineers</h2>
+  <div class="diagram-wrap">
+    <svg class="diagram" id="gate" viewBox="0 0 640 380" role="img" aria-label="Validation stages">
+      <g class="node" data-g="0" transform="translate(20,20)"><rect width="600" height="44" rx="8"/><text x="18" y="28">1 · npm registry check</text><text class="sub" x="582" y="28" text-anchor="end">check-npm-registry.cjs</text></g>
+      <g class="node" data-g="1" transform="translate(20,78)"><rect width="600" height="44" rx="8"/><text x="18" y="28">2 · Contract lint + generated types in sync</text><text class="sub" x="582" y="28" text-anchor="end">Redocly · openapi-typescript</text></g>
+      <g class="node" data-g="2" transform="translate(20,136)"><rect width="290" height="44" rx="8"/><text x="18" y="28">3a · Backend on H2</text></g>
+      <g class="node" data-g="3" transform="translate(330,136)"><rect width="290" height="44" rx="8"/><text x="18" y="28">3b · Backend on PostgreSQL</text></g>
+      <g class="node gate" data-g="4" transform="translate(20,194)"><rect width="600" height="44" rx="8"/><text x="18" y="28">A/B: same scenarios, one golden file, both engines</text><text class="sub" x="582" y="28" text-anchor="end">synthetic-test-v1.json</text></g>
+      <g class="node" data-g="5" transform="translate(20,252)"><rect width="600" height="44" rx="8"/><text x="18" y="28">4 · Frontend typecheck, tests, build</text><text class="sub" x="582" y="28" text-anchor="end">Vitest · Vite</text></g>
+      <g class="node" data-g="6" transform="translate(20,310)"><rect width="600" height="44" rx="8"/><text x="18" y="28">5 · Playwright E2E on PostgreSQL + screenshots</text><text class="sub" x="582" y="28" text-anchor="end">e2e-screenshots · 90 days</text></g>
+    </svg>
+    <div>
+      <div class="card info" id="gateInfo"></div>
+      <div class="controls"><button class="btn primary" id="runGate">▶ Run gate</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Cloud agent">
+  <div class="kicker">Path 1 of 2 · Copilot cloud agent</div>
+  <h2>GitHub Copilot cloud agent + the <code>implement-story</code> custom agent</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>How it runs</h3>
+      <ol>
+        <li><b>Assign</b> the issue to Copilot and pick <code>implement-story</code> in the agent dropdown.</li>
+        <li>GitHub runs a session on Actions, prepared by <code>copilot-setup-steps.yml</code>: Java 21, Node 24, dependencies, Chromium, and a seeded PostgreSQL container.</li>
+        <li>The agent follows the shared story rules: contract first, a test for every criterion, <code>scripts/validate.sh</code> (H2, PostgreSQL, frontend, E2E).</li>
+        <li>It pushes to <code>copilot/*</code> and fills the <b>draft PR</b> with test results and browser screenshots.</li>
+        <li>CI runs on the PR head. After it passes, the trusted <code>issue-evidence.yml</code> posts verified evidence on the issue.</li>
+        <li>The engineer iterates with <code>@copilot</code> comments, then approves and merges.</li>
+      </ol>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card hl"><h3 class="green">Pros</h3><ul class="check">
+        <li>Native GitHub experience, no agent workflow to own</li>
+        <li>Agent can use PostgreSQL, Playwright and its browser <i>during</i> the session</li>
+        <li>Conversational iteration on the PR</li>
+        <li>Screenshots embedded inline in the PR</li>
+      </ul></div>
+      <div class="card"><h3 style="color:var(--red)">Cons</h3><ul class="cross">
+        <li>Draft PR appears <b>before</b> validation</li>
+        <li>Rules and validation are instructions; enforcement comes later, from CI and review</li>
+        <li>Setup steps only apply from the default branch</li>
+        <li>Agent PR workflow runs may need a human to approve them</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="gh-aw">
+  <div class="kicker">Path 2 of 2 · GitHub Agentic Workflows</div>
+  <h2>GitHub Agentic Workflows: <code>implement-story.md</code> → compiled lock file</h2>
+  <div class="diagram-wrap">
+    <svg class="diagram" id="awflow" viewBox="0 0 640 400" role="img" aria-label="gh-aw job graph">
+      <path class="edge" data-w="1" d="M135,45 L160,45"/>
+      <path class="edge" data-w="2" d="M280,45 L305,45"/>
+      <path class="edge" data-w="3" d="M425,45 L450,45"/>
+      <path class="edge" data-w="4" d="M510,70 C510,105 320,100 320,140"/>
+      <path class="edge" data-w="5" d="M380,165 C430,165 440,245 455,245"/>
+      <path class="edge failedge" data-w="f1" d="M260,165 C210,165 200,245 185,245"/>
+      <path class="edge" data-w="6" d="M515,270 L515,300"/>
+      <path class="edge failedge" data-w="f2" d="M125,270 L125,300"/>
+      <path class="edge failedge" data-w="f3" d="M65,325 C20,325 20,70 60,70"/>
+      <g class="node" data-w="1" transform="translate(15,20)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">pre_activation</text><text class="sub" x="60" y="41" text-anchor="middle">roles check</text></g>
+      <g class="node" data-w="2" transform="translate(160,20)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">activation</text><text class="sub" x="60" y="41" text-anchor="middle">prompt + rules</text></g>
+      <g class="node" data-w="3" transform="translate(305,20)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">agent</text><text class="sub" x="60" y="41" text-anchor="middle">AWF sandbox</text></g>
+      <g class="node" data-w="4" transform="translate(450,20)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">detection</text><text class="sub" x="60" y="41" text-anchor="middle">threat scan</text></g>
+      <g class="node gate" data-w="5" transform="translate(260,140)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">validate</text><text class="sub" x="60" y="41" text-anchor="middle">no AI · PG+E2E</text></g>
+      <g class="node" data-w="6" transform="translate(455,220)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">safe_outputs</text><text class="sub" x="60" y="41" text-anchor="middle">draft PR</text></g>
+      <g class="node" data-w="7" transform="translate(455,300)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">link_evidence</text><text class="sub" x="60" y="41" text-anchor="middle">tree-verified</text></g>
+      <g class="node fail" data-w="f1" transform="translate(65,220)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">report_failure</text><text class="sub" x="60" y="41" text-anchor="middle">issue comment</text></g>
+      <g class="node fail" data-w="f2" transform="translate(65,300)"><rect width="120" height="50" rx="9"/><text x="60" y="23" text-anchor="middle">agent-retry</text><text class="sub" x="60" y="41" text-anchor="middle">label → new run</text></g>
+      <text class="lane-label" x="400" y="215" fill="#3fb950">PASS</text>
+      <text class="lane-label" x="200" y="215">FAIL</text>
+    </svg>
+    <div>
+      <div class="card info" id="awInfo"></div>
+      <div class="controls">
+        <button class="btn primary" id="playPass">▶ Pass path</button>
+        <button class="btn danger" id="playFail">▶ Fail + retry</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="gh-aw pros/cons">
+  <div class="kicker">gh-aw · trade-offs</div>
+  <h2>gh-aw: the PR exists only after deterministic validation</h2>
+  <div class="grid g2">
+    <div class="card hl"><h3 class="green">Pros</h3><ul class="check">
+      <li><b>Pre-publication gate:</b> <code>safe_outputs</code> <code>needs: validate</code>. No PR unless the full gate passes on a clean checkout</li>
+      <li>Agent has a <b>read-only</b> token in a firewalled sandbox (allowlist: defaults, java, node); writes go only through safe outputs</li>
+      <li>Protected files blocked twice: gh-aw <code>protected-files</code> and a trusted copy of <code>check-protected-paths.sh</code></li>
+      <li>Threat detection on the agent's output and patch</li>
+      <li>Failure comment plus provenance-checked <code>agent-retry</code> from the previous patch</li>
+      <li>Evidence link bound to the exact tested Git tree</li>
+      <li>The whole pipeline is code, reviewed like code</li>
+    </ul></div>
+    <div class="card"><h3 style="color:var(--red)">Cons</h3><ul class="cross">
+      <li>More moving parts: source + compiled lock (CI checks it's current), version pinning</li>
+      <li>Agent can't reach a database or run E2E inside the sandbox, so it can't iterate on those failures within a run</li>
+      <li>Sandbox environment quirks, e.g. a private npm mirror in the lockfile and a root-owned <code>~/.m2</code> (both fixed in PR #10)</li>
+      <li>Needs a <code>COPILOT_GITHUB_TOKEN</code> secret and the trigger labels</li>
+      <li>Evidence is a downloadable artifact link, not inline images</li>
+      <li>Iteration means new runs, not a conversation</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="slide" data-title="Side by side">
+  <div class="kicker">Side by side</div>
+  <h2>Same rules, same gate, different timing and control</h2>
+  <div class="tabs" id="cmpTabs">
+    <button class="tab on" data-p="0">Lifecycle</button>
+    <button class="tab" data-p="1">Security &amp; control</button>
+    <button class="tab" data-p="2">Evidence</button>
+    <button class="tab" data-p="3">When to use</button>
+  </div>
+  <div class="card" id="cmpPanes">
+    <div class="pane on"><table>
+      <tr><th></th><th>Copilot cloud agent</th><th>gh-aw Implement story</th></tr>
+      <tr><td>Trigger</td><td>Assign to Copilot, pick <code>implement-story</code></td><td><code>agent-ready</code> label by an admin or maintainer</td></tr>
+      <tr><td>Instructions</td><td>Custom agent = shared rules (copy, CI-checked) + cloud specifics</td><td>Prompt = shared rules (runtime import) + gh-aw specifics</td></tr>
+      <tr><td>PostgreSQL during work</td><td><span class="pill g">yes</span> setup-steps container</td><td><span class="pill a">no</span> verified afterwards in <code>validate</code></td></tr>
+      <tr><td>When the PR appears</td><td><span class="pill a">immediately</span> as a draft, before validation</td><td><span class="pill g">only after</span> <code>validate</code> passes</td></tr>
+      <tr><td>Iteration</td><td><code>@copilot</code> review comments</td><td><code>agent-retry</code> from the verified failed patch</td></tr>
+    </table></div>
+    <div class="pane"><table>
+      <tr><th></th><th>Copilot cloud agent</th><th>gh-aw Implement story</th></tr>
+      <tr><td>Agent write access</td><td>Pushes to its own <code>copilot/*</code> branch</td><td>None; <code>safe_outputs</code> opens the PR (max 1)</td></tr>
+      <tr><td>Network</td><td>Copilot agent firewall</td><td>AWF firewall: defaults, java, node</td></tr>
+      <tr><td>Protected files</td><td>Instructions, then CI <i>Agent guardrails</i> and CODEOWNERS</td><td><code>protected-files: blocked</code>, <code>validate</code>, then CI</td></tr>
+      <tr><td>Pre-publication gate</td><td><span class="pill r">none</span> CI + ruleset at merge time</td><td><span class="pill g">enforced</span> by job dependencies</td></tr>
+      <tr><td>Merge</td><td colspan="2">Human only: required <code>CI gate</code> + approval via the branch ruleset. No automated merge on either path.</td></tr>
+    </table></div>
+    <div class="pane"><table>
+      <tr><th></th><th>Copilot cloud agent</th><th>gh-aw Implement story</th></tr>
+      <tr><td>Test results</td><td>Agent writes a <b>Test results</b> section (instructed)</td><td>Gate output from <code>validate</code> (enforced)</td></tr>
+      <tr><td>Screenshots</td><td>Agent's browser captures, embedded inline</td><td><code>e2e-screenshots</code> artifact link, verified against the PR tree</td></tr>
+      <tr><td>On the issue</td><td><code>issue-evidence.yml</code>: one bot comment after CI passes on the exact head</td><td><code>link_evidence</code>: same kind of comment, artifact link</td></tr>
+      <tr><td>Always</td><td colspan="2">CI uploads <code>e2e-screenshots</code> (90 days) for every PR head as audit evidence.</td></tr>
+    </table></div>
+    <div class="pane"><div class="grid g2">
+      <div><h3 class="green">Choose the cloud agent when…</h3><ul class="check">
+        <li>the story benefits from interactive iteration with a reviewer</li>
+        <li>the agent needs the database and browser while it works</li>
+        <li>you want the lowest setup and maintenance cost</li>
+      </ul></div>
+      <div><h3 class="green">Choose gh-aw when…</h3><ul class="check">
+        <li>no PR may exist until validation has passed</li>
+        <li>you need least privilege, a firewall and threat detection</li>
+        <li>you want failure reports and controlled retries as workflow code</li>
+      </ul></div>
+    </div><p class="muted" style="margin-top:.6rem">Use <b>one path per issue</b>: don't label <code>agent-ready</code> on an issue assigned to Copilot.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-title="Engineer gate">
+  <div class="kicker">Step 6 · the engineer is the final gate</div>
+  <h2>Nothing merges until every box is checked <span class="muted small">(click to check)</span></h2>
+  <div class="grid g2">
+    <div class="gate-list" id="gateList">
+      <div class="gate-item"><div class="box"></div><div><b>Required check <code>CI gate</code> is green</b><br><span class="muted">Contract + frontend, Backend (H2), Backend (PostgreSQL), E2E (PostgreSQL), gh-aw lock up to date, Agent guardrails</span></div></div>
+      <div class="gate-item"><div class="box"></div><div><b>Agent guardrails passed</b><br><span class="muted">Protected-path check taken from the base commit: <code>.github/</code>, <code>scripts/</code>, build files, fixtures, migrations, DB guard, E2E harness, <code>.npmrc</code></span></div></div>
+      <div class="gate-item"><div class="box"></div><div><b>Every acceptance criterion has a test</b><br><span class="muted">PR maps each criterion to API scenarios, frontend tests and E2E <code>capture()</code> states</span></div></div>
+      <div class="gate-item"><div class="box"></div><div><b>Screenshots reviewed for this head</b><br><span class="muted">CI <code>e2e-screenshots</code> artifact; agent browser images don't replace it</span></div></div>
+      <div class="gate-item"><div class="box"></div><div><b>Engineer approval</b><br><span class="muted">Not the person who assigned Copilot; Code Owner review for pipeline and config paths</span></div></div>
+    </div>
+    <div>
+      <div class="merge" id="mergeBtn"></div>
+      <div class="card" style="margin-top:1rem">
+        <h3>Enforced by the platform, not by files</h3>
+        <p class="muted">Repository files can't enforce a merge gate on their own. That takes a <b>branch ruleset</b> on <code>main</code>:</p>
+        <ul>
+          <li>require a pull request, 1 approval, Code Owner review</li>
+          <li>dismiss stale approvals; require approval of the most recent push</li>
+          <li>required status check <code>CI gate</code>; block force pushes</li>
+          <li><b>empty bypass list</b>; no auto-merge</li>
+        </ul>
+        <p class="muted">Exact steps: <code>docs/repository-setup.md</code></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Guardrails">
+  <div class="kicker">Guardrails · enforced vs instructed</div>
+  <h2>Be explicit about what is enforced and what is only instructed</h2>
+  <div class="card"><table>
+    <tr><th>Guarantee</th><th>Mechanism</th><th>Kind</th></tr>
+    <tr><td>gh-aw PR only after validation</td><td><code>safe_outputs</code> <code>needs: validate</code> in the compiled lock</td><td><span class="pill g">enforced</span></td></tr>
+    <tr><td>Agents can't change the pipeline or gate</td><td><code>check-protected-paths.sh</code> (trusted copy), gh-aw <code>protected-files</code>, CODEOWNERS</td><td><span class="pill g">enforced</span></td></tr>
+    <tr><td>Both paths get the same story rules</td><td><code>.github/shared/story-rules.md</code>; <code>story-rules.cjs --check</code> in CI</td><td><span class="pill g">enforced (text)</span></td></tr>
+    <tr><td>Isolated, synthetic data only</td><td>Target guard, allowlists, disposable containers, random credentials</td><td><span class="pill g">enforced</span></td></tr>
+    <tr><td>Evidence matches what was tested</td><td>Tree hash (gh-aw); exact head, run and artifact provenance (issue-evidence)</td><td><span class="pill g">enforced</span></td></tr>
+    <tr><td>Retry starts from verified input</td><td><code>agent-retry.cjs</code> provenance checks; fails closed</td><td><span class="pill g">enforced</span></td></tr>
+    <tr><td>Agent writes good tests, runs the gate, fixes root causes</td><td>Prompt, custom agent, <code>copilot-instructions.md</code></td><td><span class="pill a">instructed</span></td></tr>
+    <tr><td>Human approval before merge</td><td>Branch ruleset + required <code>CI gate</code></td><td><span class="pill r">needs setup</span></td></tr>
+  </table></div>
+</section>
+
+<section class="slide" data-title="Track record">
+  <div class="kicker">What actually happened</div>
+  <h2>Three stories delivered; the failures were reported and fixed</h2>
+  <div class="grid g2">
+    <div class="timeline">
+      <div class="tl"><b>#1 Rating breakdown</b> → <span class="pill g">PR #4 merged</span><br><span class="muted">Cloud agent (<code>copilot/</code> branch). Buy/Hold/Sell counts that follow the filters.</span></div>
+      <div class="tl"><b>#2 Shareable company link</b> → <span class="pill g">PR #5 merged</span><br><span class="muted">Cloud agent. A <code>?ticker=</code> deep link opens the company detail.</span></div>
+      <div class="tl bad"><b>#3 Search, gh-aw attempt 1</b> → <span class="pill r">validate failed</span><br><span class="muted">E2E selector <code>textbox</code> instead of <code>searchbox</code>. No PR was created, as designed.</span></div>
+      <div class="tl"><b>Feedback loop added</b> → PR #8<br><span class="muted"><code>report_failure</code> comment, <code>agent-retry</code>, selector rule in the shared rules.</span></div>
+      <div class="tl warn"><b>#3 attempt 2</b> → <span class="pill a">agent blocked</span><br><span class="muted">Sandbox couldn't install dependencies; the agent refused to disable TLS and reported the blocker.</span></div>
+      <div class="tl"><b>Sandbox fixed</b> → PR #10<br><span class="muted">Public npm registry in the lockfile, writable Maven home, pre-installed dependencies.</span></div>
+      <div class="tl"><b>#3 Search, gh-aw</b> → <span class="pill g">PR #11 merged</span><br><span class="muted">Opened by <code>github-actions</code> only after <code>validate</code> passed; reviewed and merged by an engineer.</span></div>
+    </div>
+    <div class="card hl" style="align-self:start">
+      <h3>Lessons</h3>
+      <ul class="check">
+        <li>The deterministic gate did its job: a broken patch never became a PR.</li>
+        <li>Fail closed, then make failures <b>actionable</b> (comments, retry input).</li>
+        <li>Agent environments need the same care as CI environments.</li>
+        <li>Encode recurring review findings as rules (e.g. E2E selectors) in one shared file.</li>
+        <li>Engineer time moved to writing criteria, reviewing evidence and improving the pipeline.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Gaps & setup">
+  <div class="kicker">Known gaps &amp; setup items</div>
+  <h2>Before you rely on it: what's still open</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="color:var(--amber)">Repository settings (files can't do this)</h3>
+      <ul class="warn">
+        <li><b>The branch ruleset on <code>main</code> isn't configured yet.</b> Required check, approvals and an empty bypass list are documented, not active.</li>
+        <li><b>CODEOWNERS uses the <code>@OWNER</code> placeholder.</b> Replace it with the reviewing team.</li>
+        <li>Actions: require approval for agent workflow runs; keep the default <code>GITHUB_TOKEN</code> read-only.</li>
+        <li>gh-aw: <code>COPILOT_GITHUB_TOKEN</code> secret and the <code>agent-ready</code> / <code>agent-retry</code> labels.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="color:var(--amber)">Platform limits</h3>
+      <ul class="warn">
+        <li>The cloud agent opens its draft PR before validation; rules are guidance until CI runs.</li>
+        <li>The gh-aw agent can't run PostgreSQL or E2E inside its sandbox.</li>
+        <li>A gh-aw run that ends on a blocker isn't retryable; start a fresh <code>agent-ready</code> attempt.</li>
+        <li>Evidence checks verify references and provenance, not image contents.</li>
+        <li>Results are only as good as the acceptance criteria: stories must be well-defined.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide title-slide" data-title="Summary">
+  <div class="kicker">Summary</div>
+  <h1>The agent does the work.<br><span>The engineer decides.</span></h1>
+  <div class="grid g3" style="max-width:1100px;margin-top:1rem">
+    <div class="card"><h3 class="green">Defined</h3><p class="muted">Story form with testable acceptance criteria, contract first, one set of shared rules for both agents.</p></div>
+    <div class="card"><h3 class="green">Validated</h3><p class="muted">One gate: H2 + PostgreSQL golden comparison, frontend, Playwright E2E with screenshots, protected paths.</p></div>
+    <div class="card"><h3 class="green">Approved</h3><p class="muted">Draft PR with evidence; required <code>CI gate</code> and human approval through the ruleset; never auto-merged.</p></div>
+  </div>
+  <p class="muted" style="margin-top:2rem">Repository: <a href="https://github.com/yortch/equity-research-demo">github.com/yortch/equity-research-demo</a> · docs: <code>docs/copilot-cloud-agent-demo.md</code>, <code>docs/gh-aw-demo.md</code>, <code>docs/repository-setup.md</code></p>
+</section>
+
+</div>
+
+<div class="bar"><i id="progress"></i></div>
+<div class="brand"><b>●</b> agentic development · equity-research-demo</div>
+<div class="help">← → navigate · O overview · F fullscreen</div>
+<div class="hud">
+  <button id="prevBtn" aria-label="Previous slide">‹</button>
+  <span class="count" id="count"></span>
+  <button id="nextBtn" aria-label="Next slide">›</button>
+  <button id="ovBtn" aria-label="Overview" title="Overview (O)">▦</button>
+</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const slides = $$('.slide');
+  let cur = 0, timer = null;
+  slides.forEach((s, i) => { const n = document.createElement('span'); n.className = 'ov-num'; n.textContent = i + 1; s.appendChild(n); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, j) => { s.classList.toggle('active', j === cur); s.classList.toggle('prev', j < cur); });
+    $('#count').textContent = `${cur + 1} / ${slides.length}`;
+    $('#progress').style.width = `${((cur + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${cur + 1}`);
+    document.title = `${slides[cur].dataset.title} · Agentic development`;
+  }
+  const next = () => show(cur + 1), prev = () => show(cur - 1);
+  const overview = force => { const on = document.body.classList.toggle('overview', force); if (on) slides[cur].scrollIntoView({ block: 'center' }); };
+  $('#nextBtn').onclick = next; $('#prevBtn').onclick = prev; $('#ovBtn').onclick = () => overview();
+  slides.forEach((s, i) => s.addEventListener('click', () => { if (document.body.classList.contains('overview')) { overview(false); show(i); } }));
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (['ArrowRight', 'PageDown', ' '].includes(k)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp'].includes(k)) { e.preventDefault(); prev(); }
+    else if (k === 'Home') show(0);
+    else if (k === 'End') show(slides.length - 1);
+    else if (k === 'o' || k === 'O') overview();
+    else if (k === 'Escape') overview(false);
+    else if (k === 'f' || k === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  });
+  let tx = null;
+  document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 60) (dx < 0 ? next : prev)(); tx = null; });
+  window.addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n && n - 1 !== cur) show(n - 1); });
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+
+  const ul = arr => '<ul>' + arr.map(x => `<li>${x}</li>`).join('') + '</ul>';
+  const info = (el, title, body) => { el.innerHTML = `<h3>${title}</h3><p>${body}</p>`; };
+  function play(seq, nodes, edges, edgeOn, sel) {
+    clearInterval(timer);
+    edges.forEach(e => e.classList.toggle('on', edgeOn(e)));
+    let k = 0; sel(seq[k]);
+    timer = setInterval(() => { if (++k >= seq.length) return clearInterval(timer); sel(seq[k]); }, 2600);
+  }
+
+  // Six steps
+  const steps = [
+    { t: 'Assign a well-defined story', req: 'An issue or user story is assigned to a cloud-based development agent.',
+      a: ['Assignees → Copilot, agent dropdown → <code>implement-story</code>', 'Profile: <code>.github/agents/implement-story.agent.md</code>'],
+      b: ['Label <code>agent-ready</code>; only admins and maintainers trigger it', 'Per-issue concurrency in <code>implement-story.md</code>'],
+      both: ['Issue form <code>.github/ISSUE_TEMPLATE/agent-story.yml</code> with testable acceptance criteria and edge cases', 'Example story: <code>docs/demo-issues/minimum-upside-filter.md</code> (intentionally unimplemented)'] },
+    { t: 'Retrieve code and implement, contract first', req: 'The agent retrieves the relevant source code and works on the requested change.',
+      a: ['Actions-backed session prepared by <code>copilot-setup-steps.yml</code>', 'Java 21, Node 24, <code>npm ci</code>, Maven, Chromium'],
+      b: ['Agent job in the AWF firewall sandbox with a read-only token', 'Dependencies pre-installed by trusted host steps'],
+      both: ['Shared rules <code>.github/shared/story-rules.md</code>: read <code>api/openapi.yaml</code>, change the contract first, regenerate types, then backend and frontend', 'Scope: app code, tests, contract and docs only'] },
+    { t: 'Validate against realistic, isolated data', req: 'The agent connects to an approved dev/test database or mounts an isolated database environment.',
+      a: ['Setup steps start a disposable PostgreSQL 17, seed <code>synthetic-test-v1</code> and export <code>ERD_TEST_DB_*</code>'],
+      b: ['No DB in the sandbox; <code>validate</code> runs the patch against its own fresh container'],
+      both: ['<code>scripts/start-test-postgres.sh</code>: random per-run password, 127.0.0.1 only', '<code>TargetDatabaseGuard</code> + <code>StartupPreflight</code>: the app refuses to start against the wrong target'] },
+    { t: 'Run tests, including A/B comparison', req: 'The agent runs the required tests, including A/B or comparison testing, and validates against the acceptance criteria.',
+      a: ['The agent runs <code>scripts/validate.sh</code> in its session (instructed); CI runs it again'],
+      b: ['The agent runs H2 + frontend checks; <code>validate</code> runs the full gate (enforced)'],
+      both: ['<b>A/B:</b> the same <code>ApiScenarios</code> run on H2 and PostgreSQL and must match one golden file', 'Playwright E2E on PostgreSQL with named <code>capture()</code> screenshots', 'A test for every acceptance criterion'] },
+    { t: 'Create the PR with code and test results', req: 'If validation succeeds, the agent creates a pull request with the code changes and test results.',
+      a: ['Draft PR, opened early, with <b>Test results</b> + <b>Agent browser screenshots</b>', '<code>issue-evidence.yml</code> posts verified evidence after CI passes'],
+      b: ['<code>safe_outputs</code> creates the draft PR <b>only if</b> <code>validate</code> passed', '<code>link_evidence</code> links the tree-verified screenshot artifact'],
+      both: ['CI uploads <code>e2e-screenshots</code> for every PR head (90 days)', 'gh-aw on failure: <code>report_failure</code> comment, then <code>agent-retry</code>'] },
+    { t: 'Engineer reviews and approves', req: 'An engineer reviews and approves the PR before anything is merged or promoted.',
+      a: ['The approver must be someone other than the person who assigned Copilot', 'Iterate with <code>@copilot</code> review comments'],
+      b: ['The reviewer checks the PR and the linked validation artifact', 'Merge is never automatic'],
+      both: ['Required check <code>CI gate</code>, Agent guardrails, CODEOWNERS', 'Branch ruleset on <code>main</code>: approval required, empty bypass list (setup item)'] },
+  ];
+  function renderStep(i) {
+    const s = steps[i];
+    $$('#steps .step').forEach((b, j) => b.classList.toggle('on', j === i));
+    $('#stepDetail').innerHTML = `<h2 style="margin-bottom:.3rem">${s.t}</h2><p class="muted" style="margin-bottom:1rem">“${s.req}”</p>
+      <div class="cols"><div><h3>Copilot cloud agent</h3>${ul(s.a)}</div><div><h3>gh-aw</h3>${ul(s.b)}</div><div><h3>Both paths</h3>${ul(s.both)}</div></div>`;
+  }
+  $$('#steps .step').forEach(b => b.addEventListener('click', () => renderStep(+b.dataset.i)));
+  renderStep(0);
+
+  // Lifecycle
+  const life = {
+    issue: ['Issue / story', 'Written with the <code>agent-story.yml</code> form: user story, testable acceptance criteria, edge cases and E2E screenshot criteria. One path per issue.'],
+    cloud: ['Copilot cloud agent', 'The selected custom agent <code>implement-story</code> runs on Actions with <code>copilot-setup-steps.yml</code>: Java 21, Node 24, Chromium and a seeded PostgreSQL container. It follows the shared story rules and runs <code>scripts/validate.sh</code>.'],
+    cloudpr: ['Draft PR + CI', 'Opened early on <code>copilot/*</code>, before validation. CI runs the full gate plus <b>Agent guardrails</b> (protected paths) on the PR head, once a human approves the workflow run if required.'],
+    cloudev: ['Issue evidence', '<code>issue-evidence.yml</code> runs from the default branch after CI succeeds. It checks run, head, attempt and artifact provenance, then upserts one bot comment with verified screenshots and the artifact link on the linked issue.'],
+    awagent: ['Sandboxed gh-aw agent', 'Copilot CLI inside the AWF firewall, with a network allowlist (defaults, java, node) and a <b>read-only</b> GitHub token. It writes code and specs and runs H2 + frontend checks. Threat detection then scans its output.'],
+    validate: ['validate: deterministic, no AI', 'Clean checkout + <code>git am</code> of the patch, a trusted protected-path check, a disposable PostgreSQL, then <code>scripts/validate.sh</code> including E2E. It must upload <code>e2e-screenshots</code>. If it fails, no PR is created.'],
+    awpr: ['Draft PR via safe_outputs', 'The only job that can push a branch or open the PR, and it <code>needs: validate</code>. <code>link_evidence</code> then checks that the PR tree equals the tested tree and links the artifact.'],
+    engineer: ['Engineer gate', 'Reviews the code, the criteria-to-test mapping and the screenshots. The branch ruleset requires <code>CI gate</code> + approval with an empty bypass list. A human merges; nothing auto-merges.'],
+  };
+  const lnodes = $$('#lifecycle .node'), ledges = $$('#lifecycle .edge'), lifeInfo = $('#lifeInfo');
+  const lifeDefault = () => info(lifeInfo, 'Click any box', '<span class="muted">Or play each path to walk through it.</span>');
+  const lifeSel = n => { lnodes.forEach(x => x.classList.toggle('on', x.dataset.n === n)); info(lifeInfo, ...life[n]); };
+  lnodes.forEach(x => x.addEventListener('click', () => { clearInterval(timer); lifeSel(x.dataset.n); }));
+  $('#playA').onclick = () => play(['issue', 'cloud', 'cloudpr', 'cloudev', 'engineer'], lnodes, ledges, e => e.dataset.e === 'a', lifeSel);
+  $('#playB').onclick = () => play(['issue', 'awagent', 'validate', 'awpr', 'engineer'], lnodes, ledges, e => e.dataset.e === 'b', lifeSel);
+  $('#resetLife').onclick = () => { clearInterval(timer); lnodes.forEach(n => n.classList.remove('on')); ledges.forEach(x => x.classList.remove('on')); lifeDefault(); };
+  lifeDefault();
+
+  // Validation gate
+  const gate = [
+    ['npm registry check', '<code>scripts/check-npm-registry.cjs</code>: every lockfile URL and <code>.npmrc</code> must use <code>registry.npmjs.org</code>, the only npm registry the agent sandbox can reach.'],
+    ['Contract first', '<code>api/openapi.yaml</code> (OpenAPI 3.1) is linted with Redocly, and <code>frontend/src/api/schema.d.ts</code> must equal freshly generated types. Filter, sort, decimal and error semantics are normative and deterministic.'],
+    ['Backend on H2', '<code>./mvnw -B verify</code>: unit tests plus <code>ApiOnH2IT</code>, which runs every <code>ApiScenarios</code> request and validates each response against the contract.'],
+    ['Backend on PostgreSQL', '<code>./mvnw -B verify -Ppostgres</code> against the disposable <code>equity_test</code> container. A missing or unapproved database <b>fails</b> the build.'],
+    ['A/B comparison', 'H2 passing is not proof of PostgreSQL compatibility. Both engines run the <b>same</b> scenarios and must produce the <b>same</b> golden file (fixture digest + contract-valid responses). Sorting and decimals live in Java (<code>BigDecimal</code>), so the engines can\'t diverge.'],
+    ['Frontend', '<code>npm run verify</code>: contract check, typecheck, Vitest + Testing Library against contract examples, production build.'],
+    ['Playwright E2E', 'Chromium against the real backend jar on PostgreSQL and the production frontend build. Specs call <code>capture(page, testInfo, name)</code>. CI uploads <code>e2e-screenshots</code> on success, or <code>e2e-report</code> with traces on failure.'],
+  ];
+  const gnodes = $$('#gate .node'), gateInfo = $('#gateInfo');
+  const gateDefault = () => info(gateInfo, 'Click a stage', '<span class="muted">Any failing stage fails the whole gate. A missing database or browser <b>fails</b> the gate; nothing is silently skipped.</span>');
+  gnodes.forEach(n => n.addEventListener('click', () => { clearInterval(timer); gnodes.forEach(m => m.classList.toggle('on', m === n)); info(gateInfo, ...gate[+n.dataset.g]); }));
+  $('#runGate').onclick = () => {
+    clearInterval(timer); gnodes.forEach(m => m.classList.remove('on'));
+    let k = 0;
+    const tick = () => { gnodes.forEach(m => m.classList.toggle('on', +m.dataset.g <= k)); info(gateInfo, `${gate[k][0]} <span class="pill g">running</span>`, gate[k][1]); };
+    tick();
+    timer = setInterval(() => {
+      if (++k >= gate.length) { clearInterval(timer); info(gateInfo, 'Validation passed <span class="pill g">✓</span>', 'Every stage passed on the exact code under review. Only now does gh-aw request a PR. For the cloud agent, CI repeats this on the PR head.'); return; }
+      tick();
+    }, 1600);
+  };
+  gateDefault();
+
+  // gh-aw flow
+  const aw = {
+    1: ['pre_activation', 'Runs only for <code>agent-ready</code> or <code>agent-retry</code> labels added by an <b>admin or maintainer</b> (<code>on.roles</code>). Per-issue concurrency prevents duplicate runs.'],
+    2: ['activation', 'Builds the prompt from the issue and imports <code>.github/shared/story-rules.md</code> at run time from the default branch. These are the same rules the cloud agent\'s custom agent carries.'],
+    3: ['agent', 'Copilot CLI inside the AWF firewall with a read-only token. Trusted host steps pre-install dependencies. On <code>agent-retry</code>, a trusted step first loads the previous verified patch and errors.'],
+    4: ['detection', 'gh-aw threat detection analyzes the agent output and patch for prompt injection, secret leaks and malicious code before anything is applied.'],
+    5: ['validate', 'Deterministic, no AI. Applies the patch to a clean base checkout, runs the trusted protected-path check, then a disposable PostgreSQL and <code>scripts/validate.sh</code> with E2E. It requires the screenshot artifact.'],
+    6: ['safe_outputs', '<code>needs: validate</code>, so it runs only on success. It creates at most one draft PR titled <code>[agent] …</code> with the <code>agent-generated</code> label, and blocks protected files. This is the only job with write access.'],
+    7: ['link_evidence', 'Verifies that the new PR\'s Git tree equals the tested tree. It then writes the artifact link into the PR description and posts one bot-owned evidence comment on the issue.'],
+    f1: ['report_failure', 'Runs only if the agent succeeded and validate failed. It posts one workflow-owned issue comment with the failed stage, the failing tests and escaped, truncated errors, plus a <code>validate-failure</code> artifact. It never publishes code.'],
+    f2: ['agent-retry', 'A maintainer adds <code>agent-retry</code>. A trusted step verifies the failure comment\'s run (same workflow, default branch, this issue, validate failed) and hands its patch and error context to the agent. Anything missing or stale fails closed. The label is removed at the end of every run.'],
+  };
+  const wnodes = $$('#awflow .node'), wedges = $$('#awflow .edge'), awInfo = $('#awInfo');
+  const awSel = k => { wnodes.forEach(n => n.classList.toggle('on', n.dataset.w === String(k))); info(awInfo, ...aw[k]); };
+  wnodes.forEach(n => n.addEventListener('click', () => { clearInterval(timer); awSel(n.dataset.w); }));
+  $('#playPass').onclick = () => play(['1', '2', '3', '4', '5', '6', '7'], wnodes, wedges, e => !e.classList.contains('failedge'), awSel);
+  $('#playFail').onclick = () => play(['1', '2', '3', '4', '5', 'f1', 'f2', '1'], wnodes, wedges, e => ['1', '2', '3', '4', 'f1', 'f2', 'f3'].includes(e.dataset.w), awSel);
+  info(awInfo, 'Click a job', '<span class="muted">Play the green path (validation passes) or the red path (validation fails, then a retry).</span>');
+
+  // Comparison tabs
+  const tabs = $$('#cmpTabs .tab'), panes = $$('#cmpPanes .pane');
+  tabs.forEach(t => t.addEventListener('click', () => { tabs.forEach(x => x.classList.toggle('on', x === t)); panes.forEach((p, i) => p.classList.toggle('on', i === +t.dataset.p)); }));
+
+  // Engineer gate checklist
+  const items = $$('#gateList .gate-item'), merge = $('#mergeBtn');
+  const updateMerge = () => {
+    const open = items.filter(x => !x.classList.contains('on')).length;
+    merge.classList.toggle('ready', open === 0);
+    merge.textContent = open === 0 ? '✓ Engineer may merge (a human action)' : `⏸ Merge blocked · ${open} open`;
+  };
+  items.forEach(it => it.addEventListener('click', () => { it.classList.toggle('on'); updateMerge(); }));
+  updateMerge();
+})();
+</script>
+</body>
+</html>
