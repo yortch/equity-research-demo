@@ -72,7 +72,7 @@ Authentication, persistence of user preferences, new fixtures or schema changes,
 
 ## Notes for the implementer
 
-* Follow `.github/copilot-instructions.md`: change the contract first, regenerate frontend types,
-  then implement.
+* Follow the shared story rules (`.github/shared/story-rules.md`; the `implement-story` custom agent and
+  the gh-aw prompt both include them): change the contract first, regenerate frontend types, then implement.
 * Prefer computing upside in Java with `BigDecimal` (like the existing sorting) so H2 and PostgreSQL
   cannot diverge on rounding.

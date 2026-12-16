@@ -12,6 +12,16 @@ was compiled with gh-aw **v1.4.8**, and CI job *gh-aw lock up to date* fails if 
 >
 > Use **one path per issue**. Do not add `agent-ready` to an issue that is assigned to Copilot.
 
+## Prompt and shared rules
+
+The prompt body in `implement-story.md` starts with `{{#runtime-import .github/shared/story-rules.md}}`,
+the same story rules the cloud agent's `implement-story` custom agent carries. gh-aw v1.4.8 validates
+the import at compile time and reads the file at run time from the activation job's default-branch
+checkout, so editing the rules needs no recompile. The compiler promotes the import ahead of the body
+and the runtime removes the duplicate, so the rules appear once. The gh-aw specifics (sandbox without a
+database, retry, safe outputs) stay in the workflow body. gh-aw also inventories `.github/agents/`, so
+its Copilot CLI may see the `implement-story` profile; it is set to `disable-model-invocation: true`.
+
 ## Flow
 
 ```
