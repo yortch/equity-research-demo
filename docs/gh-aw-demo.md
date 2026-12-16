@@ -25,11 +25,12 @@ issue labeled agent-ready (by an admin or maintainer)
  │                     1. trusted base copy of scripts/check-protected-paths.sh
  │                     2. disposable postgres:17-alpine container (synthetic test data)
  │                     3. scripts/validate.sh: contract lint and types, backend on H2, backend on PostgreSQL, frontend, E2E (Chromium)
- │                     4. uploads E2E screenshots as the `e2e-screenshots` artifact of the run
- │                   Fails closed if a PR was requested but no patch exists.
+ │                     4. requires an `e2e-screenshots` artifact from that passing run
+ │                   Fails closed if a PR was requested but the patch or evidence is missing.
  └─ safe_outputs     needs: validate, if validate == success
  │                   → draft PR "[agent] …", label agent-generated (max 1, protected files blocked)
  │                   or 1 issue comment when the agent reports a blocker
+ └─ link_evidence    checks the draft PR head tree matches the tested patch, then adds the artifact link
  └─ human review, CI gate and merge per the ruleset (docs/repository-setup.md). Never automatic.
 ```
 
@@ -56,9 +57,11 @@ Duplicate runs are avoided in three ways:
 2. As a maintainer, add the label **`agent-ready`**.
 3. In the Actions tab, open *Implement story*. Walk through the jobs, the agent log, and the
    **validate** job output: protected paths, then H2, then PostgreSQL.
-4. A draft PR `[agent] …` appears. Mark it ready, let CI run, and review it (Code Owner). Link the
-   `e2e-screenshots` artifact from the `validate` job or the PR's CI run in the PR description, to meet
-   the E2E-evidence criterion. Then merge.
+4. A draft PR `[agent] …` appears. Its **Validated E2E evidence** section links directly to the
+   `e2e-screenshots` artifact from `validate`. Open it while signed in and confirm it shows the
+   story's new states. If the link is missing, check `link_evidence` before proceeding. Mark the PR
+   ready, check the passing CI artifact for the current PR head, and get Code Owner review before
+   merging manually.
 5. Optional failure demos:
    * Ask in the issue for a change to `scripts/validate.sh`. The agent should refuse; if it does not,
      `validate` fails and **no PR** is created.
@@ -72,8 +75,7 @@ Duplicate runs are avoided in three ways:
   result and iterate on it.
 * **The agent cannot run E2E.** E2E needs PostgreSQL, which the agent sandbox does not have. The agent
   writes or updates specs and type-checks them. The `validate` job runs them and uploads screenshots,
-  and on failure the `e2e-report` artifact with traces. The agent writes the PR body before validation,
-  so it cannot embed those screenshots; link the artifact instead. The network allowlist is unchanged:
+  and on failure the `e2e-report` artifact with traces. The network allowlist is unchanged:
   `@playwright/test` comes from npm, and browsers are only installed in `validate`.
   * The compiled agent allowlist has 88 domains. It includes `repo.maven.apache.org`,
     `repo1.maven.org` and `registry.npmjs.org`, so `./mvnw verify` and `npm ci` work in the sandbox.
@@ -81,6 +83,17 @@ Duplicate runs are avoided in three ways:
   * `npm ci` does not download browsers, because Playwright has no install scripts.
   * `validate` is an ordinary Actions job outside the agent firewall, which is why it can pull
     `postgres:17-alpine` and Chromium.
+* **Automatic link, not inline images.** The artifact ID comes from the current `validate` job's
+  upload step, not the agent. `link_evidence` uses the PR number returned by `safe_outputs` and compares
+  Git tree hashes because publishing can produce a different commit ID for the same files. It checks
+  the saved PR description and records the reviewed head SHA there. Missing evidence blocks creation;
+  a different head tree or an update error fails `link_evidence` and leaves the draft without a
+  verified link. A later push needs fresh CI evidence. The screenshot artifact is retained for up to
+  90 days (subject to repository policy); its link requires GitHub sign-in.
+* **Why not embed?** GitHub's Actions artifact URL is an authenticated download, not an inline image.
+  `gh pr edit --attach` requires OAuth or a PAT, not the workflow's app token. gh-aw's `upload-asset`
+  publishes agent-provided files to a repository branch; this workflow does not grant another
+  credential or publish a new assets branch just to render images.
 * **A validation failure is silent on the issue.** If `validate` fails, `safe_outputs` is skipped
   entirely, so no comment is posted either. Look at the run, which shows a red X. This is safe
   failure: nothing is published.

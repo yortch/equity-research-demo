@@ -153,15 +153,16 @@ jobs:
           name: e2e-screenshots
           path: frontend/e2e-artifacts/screenshots/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
       - name: Link screenshots in the job summary
         if: success()
         env:
           URL: ${{ steps.screenshots.outputs.artifact-url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           {
             echo "### E2E passed"
-            echo "Screenshots: [e2e-screenshots]($URL) (head commit \`${GITHUB_SHA}\`)"
+            echo "Screenshots: [e2e-screenshots]($URL) (head \`${HEAD_SHA}\`; tested checkout \`${GITHUB_SHA}\`)"
             echo
             ls frontend/e2e-artifacts/screenshots | sed 's/^/- /'
           } >> "$GITHUB_STEP_SUMMARY"

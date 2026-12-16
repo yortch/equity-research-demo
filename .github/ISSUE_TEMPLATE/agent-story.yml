@@ -35,13 +35,17 @@ body:
       label: End-to-end evidence (always part of the acceptance criteria)
       description: >-
         Playwright specs in frontend/e2e/ run against the real backend on PostgreSQL (synthetic-test-v1)
-        and capture named screenshots. CI uploads them as the `e2e-screenshots` artifact and links it in
-        the E2E job summary.
+        and capture named screenshots. Before approval, check the `e2e-screenshots` artifact in the passing
+        CI run for the current PR head and confirm it contains the new states.
       options:
         - label: >-
-            New or updated E2E specs for this story pass in CI (`E2E (PostgreSQL)`, part of `CI gate`), and
-            before approval the PR description shows screenshots of the new behaviour from that passing run:
-            embedded images, or a link to the run's `e2e-screenshots` artifact for the PR head commit.
+            New or updated E2E specs pass in CI (`E2E (PostgreSQL)`, part of `CI gate`) and capture
+            named screenshots of the new behaviour.
+          required: true
+        - label: >-
+            Copilot path: after Playwright passes, use its built-in browser to capture and embed the
+            new states in the PR description, label them as agent-browser images, and summarize results.
+            gh-aw path: the workflow links its passing validation artifact.
           required: true
   - type: textarea
     id: out-of-scope

@@ -36,6 +36,10 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      has_patch: ${{ steps.apply.outputs.has_patch }}
+      tested_tree: ${{ steps.apply.outputs.tested_tree }}
+      screenshots_id: ${{ steps.screenshots.outputs.artifact-id }}
     env:
       WANTS_PR: ${{ contains(needs.agent.outputs.output_types, 'create_pull_request') }}
     steps:
@@ -67,6 +71,8 @@ jobs:
           fi
           git config user.name "validate" && git config user.email "validate@invalid"
           git am --keep-cr "${patches[@]}"
+          tested_tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tested_tree=$tested_tree" >> "$GITHUB_OUTPUT"
           echo "has_patch=true" >> "$GITHUB_OUTPUT"
       - name: Protected paths unchanged
         if: steps.apply.outputs.has_patch == 'true'
@@ -93,13 +99,23 @@ jobs:
         if: steps.apply.outputs.has_patch == 'true'
         run: scripts/validate.sh
       - name: Upload E2E screenshots of the validated patch
+        id: screenshots
         if: steps.apply.outputs.has_patch == 'true' && success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-screenshots
           path: frontend/e2e-artifacts/screenshots/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
+      - name: Require uploaded evidence before PR creation
+        if: steps.apply.outputs.has_patch == 'true'
+        env:
+          ARTIFACT_ID: ${{ steps.screenshots.outputs.artifact-id }}
+        run: |
+          if [[ ! "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::E2E screenshot artifact is missing; no PR will be created."
+            exit 1
+          fi
       - name: Upload E2E report and traces
         if: steps.apply.outputs.has_patch == 'true' && failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -111,6 +127,66 @@ jobs:
   safe_outputs:
     needs: [validate]
     if: needs.validate.result == 'success'
+  link_evidence:
+    needs: [validate, safe_outputs]
+    if: needs.validate.outputs.has_patch == 'true' && needs.safe_outputs.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Link passing E2E evidence in the draft PR
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PR_NUMBER: ${{ needs.safe_outputs.outputs.created_pr_number }}
+          TESTED_TREE: ${{ needs.validate.outputs.tested_tree }}
+          ARTIFACT_ID: ${{ needs.validate.outputs.screenshots_id }}
+        with:
+          script: |
+            const { PR_NUMBER, TESTED_TREE, ARTIFACT_ID, GITHUB_SERVER_URL, GITHUB_RUN_ID } = process.env;
+            const positiveId = (value) => /^[1-9][0-9]*$/.test(value);
+            if (!positiveId(PR_NUMBER) || !positiveId(ARTIFACT_ID) || !positiveId(GITHUB_RUN_ID) ||
+                !/^[a-f0-9]{40}$/.test(TESTED_TREE)) {
+              throw new Error('Missing PR number, tested tree, or screenshot artifact; no evidence linked.');
+            }
+
+            const target = { ...context.repo, pull_number: Number(PR_NUMBER) };
+            const repo = `${target.owner}/${target.repo}`;
+            const { data: pr } = await github.rest.pulls.get(target);
+            if (pr.state !== 'open' || !pr.draft ||
+                pr.head.repo?.full_name !== repo || pr.base.repo?.full_name !== repo) {
+              throw new Error('The created PR is not an open same-repository draft; no evidence linked.');
+            }
+            // gh-aw and git am can produce different commit IDs for the same tested files.
+            const { data: commit } = await github.rest.git.getCommit({
+              ...context.repo, commit_sha: pr.head.sha,
+            });
+            if (commit.tree.sha !== TESTED_TREE) {
+              throw new Error('The PR head tree differs from the validated patch; no evidence linked.');
+            }
+
+            const url = `${GITHUB_SERVER_URL}/${repo}/actions/runs/${GITHUB_RUN_ID}/artifacts/${ARTIFACT_ID}`;
+            const marker = '<!-- gh-aw-validated-e2e -->';
+            const evidence = [
+              marker, '### Validated E2E evidence',
+              '',
+              `Playwright passed on PostgreSQL for head \`${pr.head.sha}\` (tree \`${TESTED_TREE}\`).`,
+              `[Download e2e-screenshots from the passing validation run](${url}) (GitHub sign-in required).`,
+              'If the head changes, check the new passing CI run before approval.',
+            ].join('\n');
+            const body = pr.body ?? '';
+            if (body.includes(marker) && !body.includes(evidence)) {
+              throw new Error('The PR already has different validation evidence; review it before replacing it.');
+            }
+            if (!body.includes(evidence)) {
+              await github.rest.pulls.update({ ...target, body: `${evidence}\n\n${body}` });
+            }
+            const { data: saved } = await github.rest.pulls.get(target);
+            if (saved.head.sha !== pr.head.sha || !saved.body?.includes(evidence)) {
+              throw new Error('The PR changed while linking evidence; verify the current head before approval.');
+            }
+            await core.summary.addLink('Passing E2E screenshots', url).write();
 safe-outputs:
   create-pull-request:
     title-prefix: "[agent] "
@@ -149,8 +225,8 @@ equity-research app with **synthetic data only**. Read the issue with the GitHub
 4. Validate before finishing: `cd backend && ./mvnw -B verify` and `cd frontend && npm run verify`.
    You do **not** have database network access in this sandbox, so you cannot run `npm run e2e`; run
    `npm run typecheck` to check the specs. PostgreSQL verification and the E2E suite are performed by the
-   deterministic `validate` job after you finish, on an isolated PostgreSQL container; it uploads the
-   screenshots as the `e2e-screenshots` artifact of this workflow run.
+   deterministic `validate` job after you finish, on an isolated PostgreSQL container.
+   The workflow adds a link to the passing run's `e2e-screenshots` artifact after checking the PR head.
 5. There are no production systems, credentials or real data. Do not try to reach any.
 
 ## Output
@@ -158,8 +234,8 @@ equity-research app with **synthetic data only**. Read the issue with the GitHub
 If the work is complete and local validation passes, create exactly one pull request with the
 `create-pull-request` safe output. Title: a short imperative summary. Body: `Closes #${{ github.event.issue.number }}`,
 a summary, how each acceptance criterion is tested (including the E2E specs and screenshot names), and
-anything a reviewer should check. State that screenshots are in the `e2e-screenshots` artifact of this
-workflow run and of the PR's CI run.
+anything a reviewer should check. Do not claim to have run PostgreSQL E2E or supply an artifact URL;
+the workflow records verified evidence separately.
 
 If the story is ambiguous or you could not make validation pass, do not create a pull request; instead
 post one `add-comment` on the issue explaining what is blocking.

@@ -60,17 +60,20 @@ Checked against GitHub Docs in December 2026:
    * You can steer it with PR comments that mention `@copilot`.
 4. **Session finishes.** Copilot updates the PR description and requests your review. The PR stays a
    draft; Copilot cannot mark it ready, approve it or merge it.
+   After Playwright passes on the changed code, the agent should use its built-in browser to capture
+   the new states and embed them under **Agent browser screenshots**, with a **Test results** section.
+   Check these sections and the session log; if evidence is missing, ask Copilot to add it or explain
+   what it could not verify.
 5. **Authorize CI.** Workflows do **not** run on Copilot pushes until a user with write access clicks
    **Approve and run workflows** in the PR. First check that the diff does not touch protected files,
    since this runs CI with the PR's code. Then:
    * `CI gate` runs: contract and frontend, backend on H2, backend on **PostgreSQL**, **E2E** on
      PostgreSQL, gh-aw lock freshness and **Agent guardrails**.
-   * The *E2E (PostgreSQL)* job summary links the `e2e-screenshots` artifact for the head commit.
-     Paste that link into the PR description, or ask `@copilot` to, if the agent did not already
-     embed screenshots.
+   * The *E2E (PostgreSQL)* job summary links the `e2e-screenshots` artifact and identifies the PR head
+     and tested checkout. Open the artifact for the current head even if the agent embedded images.
    * Agent guardrails rejects any change to protected paths using the trusted base-commit script.
-6. **Review.** Use the acceptance-criteria checklist in the issue, including the E2E-evidence
-   criterion: screenshots of the new behaviour from a passing run. Request changes with `@copilot`
+6. **Review.** Check that the embedded images show the new behaviour and the CI artifact contains the
+   named E2E screenshots. These are separate sources of evidence. Request changes with `@copilot`
    comments; each push needs another *Approve and run workflows*. When satisfied, choose *Ready for
    review*.
 7. **Merge.** The ruleset requires the `CI gate` check and a Code Owner approval from a human other
@@ -86,8 +89,9 @@ Checked against GitHub Docs in December 2026:
 | PostgreSQL during agent work | Yes, on Actions, via the setup-steps PostgreSQL container | No. Verified afterwards in the deterministic `validate` job |
 | When the PR appears | Draft opened **immediately**, before validation | Draft opened **only after** `validate` passes |
 | Pre-publication deterministic gate | None. CI runs only after a human approves the workflow run, and the ruleset blocks merge | `safe_outputs` `needs: validate` |
+| PR screenshots | Agent instructed to embed browser captures after its E2E run; reviewers verify them and check the separate CI artifact | Workflow automatically links its passing validation artifact after checking the PR head tree; no inline images |
 | Iteration | Conversational, through `@copilot` review comments | Re-run by removing and re-adding the label (new run) |
-| Write access | Pushes only to its `copilot/` branch | The agent has none; only the `safe_outputs` job writes |
+| Write access | Pushes only to its `copilot/` branch | The agent has none; `safe_outputs` opens the PR and `link_evidence` updates only its description |
 | Protected files | Instructions, then CI *Agent guardrails* and CODEOWNERS | gh-aw `protected-files: blocked`, the `validate` job, then CI |
 | Cost | Copilot premium requests and Actions minutes | Copilot requests (`COPILOT_GITHUB_TOKEN`) and Actions minutes |
 
@@ -95,14 +99,14 @@ Checked against GitHub Docs in December 2026:
 
 * The setup steps install Chromium and run the E2E suite once, so the agent can run `npm run e2e` against
   PostgreSQL in Actions sessions. In a Cloud sandbox session it cannot, by design.
-* Copilot cloud agent has a built-in Playwright browser that can open apps on `localhost` and take
-  screenshots. GitHub documents that it can share them in its pull request. This is useful, but these
-  images come from the agent's browser, not from the deterministic E2E run.
+* [Copilot's built-in browser](https://github.blog/changelog/2025-07-02-copilot-coding-agent-now-has-its-own-web-browser/)
+  can open apps on `localhost` and share screenshots in the PR. The repository instructions ask
+  Copilot to do this after E2E passes on the changed code. The images are browser captures, not the
+  output of that Playwright test job. The instructions cannot enforce the embed or verify the result.
 * Images produced by the E2E run, in `frontend/e2e-artifacts/screenshots/`, are **not** embedded
-  automatically. CI uploads them as the `e2e-screenshots` artifact, which is a zip download, and links
-  it in the job summary. The acceptance criterion is therefore met by embedded images **or** a link to
-  that artifact from the passing run. Because CI runs only after *Approve and run workflows*, the link
-  is usually added after CI passes.
+  automatically. CI uploads them as the `e2e-screenshots` artifact and links the zip in the job
+  summary for up to 90 days. If Copilot cannot run E2E or embed the images, it must report that;
+  reviewers still check CI and decide how to address the missing evidence before approval.
 
 ## Known limitations
 

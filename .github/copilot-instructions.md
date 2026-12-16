@@ -56,7 +56,8 @@ CI rejects agent pull requests that touch any of these:
 * `backend/pom.xml`, `backend/mvnw*`, `backend/.mvn/**` and `backend/Dockerfile`
 * `frontend/package.json`, `frontend/package-lock.json` and `frontend/scripts/**`
 * The E2E harness and build config: `frontend/playwright.config.ts`, `frontend/tsconfig.json`,
-  `frontend/vite.config.ts` and `frontend/e2e/support/**` (specs in `frontend/e2e/` are editable)
+  `frontend/vite.config.ts` and `frontend/e2e/support/**` (specs in `frontend/e2e/` are editable).
+  Never commit generated files under `frontend/e2e-artifacts/`.
 * `backend/src/main/resources/application*.yml` and `backend/src/main/resources/db/fixtures/**`, `backend/src/main/resources/META-INF/**`
 * Existing Flyway migrations (add a new `V<n>__*.sql` instead)
 * The database guard: `backend/src/main/java/com/example/equity/db/**` and
@@ -72,8 +73,17 @@ instead of changing it. Do not add dependencies.
 Reference the issue (`Closes #N`). List each acceptance criterion and the test that covers it. State
 which checks you ran (H2, PostgreSQL, frontend, E2E) and which you could not run.
 
-Screenshots: for user-visible changes, include screenshots of the new behaviour in the PR description.
-* Copilot cloud agent: you can take them with your built-in Playwright browser against the app on
-  `localhost`, and attach them.
-* Also list the `capture(...)` names from your E2E specs. CI publishes them from the passing run as the
-  `e2e-screenshots` artifact, which reviewers link before approving.
+For user-visible changes, use the evidence flow for your agent:
+
+* **Copilot cloud agent:** After `npm run e2e` passes on your changed code, start the app on localhost
+  with synthetic data. Use your built-in browser to reproduce the new behaviour, capture screenshots,
+  and **embed the images in the PR description** under **Agent browser screenshots**. Add a **Test
+  results** section with the command, tested commit, pass/fail/skip counts, and named `capture(...)`
+  states. Do not count the setup smoke run as testing your changes. The embedded images are separate
+  browser captures, not the Playwright E2E artifact. If E2E, the browser, or embedding is unavailable,
+  label the missing evidence and explain why; don't claim it passed or was embedded.
+* **gh-aw:** Describe the specs and `capture(...)` states; do not claim to have run E2E. The workflow
+  links the deterministic validation artifact to the matching draft PR.
+
+Reviewers should open the CI `e2e-screenshots` artifact for the current PR head and check that it
+contains the named new states before approval. Embedded browser images do not replace that check.
