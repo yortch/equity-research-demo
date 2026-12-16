@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -27,7 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/companies")
 public class CoverageController {
 
-    private static final Set<String> LIST_PARAMETERS = Set.of("sector", "rating", "sort");
+    private static final Set<String> LIST_PARAMETERS = Set.of("sector", "rating", "sort", "q");
+    private static final int MAX_QUERY_LENGTH = 80;
     private static final Pattern TICKER = Pattern.compile("^[A-Z]{1,5}$");
 
     private final CompanyRepository repository;
@@ -42,12 +44,13 @@ public class CoverageController {
     public CompanyList list(@RequestParam MultiValueMap<String, String> query) {
         List<FieldError> errors = new ArrayList<>();
         query.keySet().stream().filter(k -> !LIST_PARAMETERS.contains(k)).sorted()
-                .forEach(k -> errors.add(new FieldError(k, "Unknown parameter. Allowed: rating, sector, sort.")));
+                .forEach(k -> errors.add(new FieldError(k, "Unknown parameter. Allowed: q, rating, sector, sort.")));
 
         Sector sector = single(query, "sector", errors)
                 .map(v -> parseEnum(Sector.class, v, "sector", errors)).orElse(null);
         Rating rating = single(query, "rating", errors)
                 .map(v -> parseEnum(Rating.class, v, "rating", errors)).orElse(null);
+        String search = single(query, "q", errors).map(v -> parseSearch(v, errors)).orElse(null);
         String sort = single(query, "sort", errors).orElse(SortKey.DEFAULT);
         Optional<Comparator<Company>> comparator = SortKey.parse(sort);
         if (comparator.isEmpty()) {
@@ -58,6 +61,7 @@ public class CoverageController {
         }
 
         List<CompanySummary> items = repository.find(sector, rating).stream()
+                .filter(c -> search == null || matches(c, search))
                 .sorted(comparator.get())
                 .map(CompanySummary::of)
                 .toList();
@@ -71,6 +75,25 @@ public class CoverageController {
         }
         return repository.findByTicker(ticker).map(CompanyDetail::of)
                 .orElseThrow(() -> ApiException.companyNotFound(ticker, props.datasetId()));
+    }
+
+    private static String parseSearch(String raw, List<FieldError> errors) {
+        String trimmed = raw.strip();
+        if (trimmed.isEmpty()) {
+            errors.add(new FieldError("q", "Must not be blank."));
+            return null;
+        }
+        if (trimmed.codePointCount(0, trimmed.length()) > MAX_QUERY_LENGTH) {
+            errors.add(new FieldError("q", "Must be at most " + MAX_QUERY_LENGTH + " characters after trimming."));
+            return null;
+        }
+        return trimmed.toLowerCase(Locale.ROOT);
+    }
+
+    /** Literal substring match in Java, so H2 and PostgreSQL behave identically (no LIKE wildcards or collation). */
+    private static boolean matches(Company company, String lowerCaseSearch) {
+        return company.ticker().toLowerCase(Locale.ROOT).contains(lowerCaseSearch)
+                || company.name().toLowerCase(Locale.ROOT).contains(lowerCaseSearch);
     }
 
     private static Optional<String> single(MultiValueMap<String, String> query, String name, List<FieldError> errors) {

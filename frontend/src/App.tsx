@@ -20,6 +20,7 @@ function toQuery(filters: FilterValues): ListCompaniesQuery {
   const query: ListCompaniesQuery = {};
   if (filters.sector) query.sector = filters.sector;
   if (filters.rating) query.rating = filters.rating;
+  if (filters.q) query.q = filters.q;
   if (filters.sort !== DEFAULT_SORT) query.sort = filters.sort;
   return query;
 }
@@ -42,7 +43,7 @@ function tickerFromUrl(): string | null {
 }
 
 export default function App() {
-  const [filters, setFilters] = useState<FilterValues>({ sector: '', rating: '', sort: DEFAULT_SORT });
+  const [filters, setFilters] = useState<FilterValues>({ sector: '', rating: '', q: '', sort: DEFAULT_SORT });
   const [selectedTicker, setSelectedTicker] = useState<string | null>(tickerFromUrl);
   const validTicker = selectedTicker !== null && /^[A-Z]{1,5}$/.test(selectedTicker);
 
@@ -56,7 +57,7 @@ export default function App() {
   const [health] = useAsync((signal) => getHealth(signal), []);
   const [companies, retryCompanies] = useAsync(
     (signal) => listCompanies(toQuery(filters), signal),
-    [filters.sector, filters.rating, filters.sort],
+    [filters.sector, filters.rating, filters.q, filters.sort],
   );
 
   const selectTicker = useCallback((ticker: string | null) => {

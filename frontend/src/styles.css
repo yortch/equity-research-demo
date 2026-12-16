@@ -144,7 +144,14 @@ h2 {
   gap: 0.25rem;
 }
 
+.filters .search-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
 select,
+input,
 button {
   font: inherit;
 }

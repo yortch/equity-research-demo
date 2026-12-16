@@ -26,7 +26,9 @@ frontend (React/Vite)  --/api-->  backend (Spring Boot)  --JDBC-->  H2 (local) |
 
 * Money is a JSON string with exactly two decimals, stored as `NUMERIC(12,2)`. It is always handled
   as `BigDecimal` and is never a binary float.
-* Filters are case-sensitive exact enum matches combined with AND. Unknown, repeated or empty
+* Filters are case-sensitive exact enum matches combined with AND. The optional `q` search (trimmed, 1-80
+  characters) is a literal, case-insensitive substring match on ticker or name, evaluated in Java and
+  also combined with AND. Unknown, repeated or empty
   parameters are rejected with `400` (problem+json `INVALID_PARAMETER`), and every error is listed.
 * Sorting happens **in Java, not SQL**, using ROOT-locale lower-case code-point order with a ticker
   tie-break. This makes the order independent of database collation (see `docs/databases.md`).
@@ -35,7 +37,7 @@ frontend (React/Vite)  --/api-->  backend (Spring Boot)  --JDBC-->  H2 (local) |
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/v1/companies?sector=&rating=&sort=` | Coverage table |
+| `GET /api/v1/companies?q=&sector=&rating=&sort=` | Coverage table |
 | `GET /api/v1/companies/{ticker}` | Company detail (`404 COMPANY_NOT_FOUND`) |
 | `GET /api/v1/environment` | Environment, database engine and dataset id, shown as the UI badge |
 | `GET /api/v1/health` | `UP` (200) or `DOWN` (503) |

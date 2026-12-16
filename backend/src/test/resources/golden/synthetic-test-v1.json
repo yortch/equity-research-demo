@@ -1275,6 +1275,104 @@
         } ]
       }
     },
+    "/api/v1/companies?q=delta" : {
+      "status" : 200,
+      "body" : {
+        "count" : 2,
+        "sort" : "ticker",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "DLTA",
+          "name" : "delta Quarry Labs",
+          "sector" : "Industrials",
+          "rating" : "HOLD",
+          "price" : "25.00",
+          "targetPrice" : "25.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        }, {
+          "ticker" : "DLTB",
+          "name" : "Delta Quarry Holdings",
+          "sector" : "Financials",
+          "rating" : "BUY",
+          "price" : "25.00",
+          "targetPrice" : "30.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-22"
+        } ]
+      }
+    },
+    "/api/v1/companies?q=%20AURX%20" : {
+      "status" : 200,
+      "body" : {
+        "count" : 1,
+        "sort" : "ticker",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "AURX",
+          "name" : "Aurora Robotics",
+          "sector" : "Industrials",
+          "rating" : "BUY",
+          "price" : "84.20",
+          "targetPrice" : "101.00",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-28"
+        } ]
+      }
+    },
+    "/api/v1/companies?q=bank&sector=Financials&sort=-name" : {
+      "status" : 200,
+      "body" : {
+        "count" : 1,
+        "sort" : "-name",
+        "filters" : {
+          "sector" : "Financials",
+          "rating" : null
+        },
+        "items" : [ {
+          "ticker" : "HRBR",
+          "name" : "Harbor Point Bank",
+          "sector" : "Financials",
+          "rating" : "HOLD",
+          "price" : "61.75",
+          "targetPrice" : "64.84",
+          "currency" : "USD",
+          "lastUpdated" : "2026-11-26"
+        } ]
+      }
+    },
+    "/api/v1/companies?q=zzz" : {
+      "status" : 200,
+      "body" : {
+        "count" : 0,
+        "sort" : "ticker",
+        "filters" : {
+          "sector" : null,
+          "rating" : null
+        },
+        "items" : [ ]
+      }
+    },
+    "/api/v1/companies?q=%20%20" : {
+      "status" : 400,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/invalid-parameter",
+        "title" : "Invalid request parameter",
+        "status" : 400,
+        "detail" : "One or more request parameters are invalid.",
+        "code" : "INVALID_PARAMETER",
+        "errors" : [ {
+          "parameter" : "q",
+          "message" : "Must not be blank."
+        } ]
+      }
+    },
     "/api/v1/companies?sector=Energy&sector=Energy" : {
       "status" : 400,
       "body" : {
@@ -1299,7 +1397,7 @@
         "code" : "INVALID_PARAMETER",
         "errors" : [ {
           "parameter" : "foo",
-          "message" : "Unknown parameter. Allowed: rating, sector, sort."
+          "message" : "Unknown parameter. Allowed: q, rating, sector, sort."
         } ]
       }
     },

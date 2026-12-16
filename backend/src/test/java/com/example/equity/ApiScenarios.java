@@ -61,6 +61,11 @@ public abstract class ApiScenarios {
             "/api/v1/companies?sector=Financials&rating=HOLD",
             "/api/v1/companies?sector=Energy&rating=HOLD",
             "/api/v1/companies?sector=technology",
+            "/api/v1/companies?q=delta",
+            "/api/v1/companies?q=%20AURX%20",
+            "/api/v1/companies?q=bank&sector=Financials&sort=-name",
+            "/api/v1/companies?q=zzz",
+            "/api/v1/companies?q=%20%20",
             "/api/v1/companies?sector=Energy&sector=Energy",
             "/api/v1/companies?foo=bar",
             "/api/v1/companies?sort=upside",
@@ -131,6 +136,59 @@ public abstract class ApiScenarios {
         assertThat(empty.status()).isEqualTo(200);
         assertThat(empty.body().get("count").asInt()).isZero();
         assertThat(empty.body().get("items")).isEmpty();
+    }
+
+    @Test
+    void searchMatchesTickerOrNameSubstringCaseInsensitively() throws Exception {
+        assertThat(tickers(get("/api/v1/companies?q=aur"))).containsExactly("AURX");
+        assertThat(tickers(get("/api/v1/companies?q=%20AURX%20"))).containsExactly("AURX");
+        // Matches the name of both Delta companies, including the lower-case "delta Quarry Labs"; tickers match too.
+        assertThat(tickers(get("/api/v1/companies?q=DELTA"))).containsExactly("DLTA", "DLTB");
+        assertThat(tickers(get("/api/v1/companies?q=dlt"))).containsExactly("DLTA", "DLTB");
+        assertThat(tickers(get("/api/v1/companies?q=%20Harbor%20Point%20"))).containsExactly("HRBR");
+        // LIKE wildcards are literal characters.
+        assertThat(tickers(get("/api/v1/companies?q=%25"))).isEmpty();
+        assertThat(tickers(get("/api/v1/companies?q=_"))).isEmpty();
+        Reply none = get("/api/v1/companies?q=zzz");
+        assertThat(none.status()).isEqualTo(200);
+        assertThat(none.body().get("count").asInt()).isZero();
+        assertThat(none.body().get("items")).isEmpty();
+    }
+
+    @Test
+    void searchCombinesWithFiltersAndSortWithTieBreak() throws Exception {
+        assertThat(tickers(get("/api/v1/companies?q=delta&sector=Financials"))).containsExactly("DLTB");
+        assertThat(tickers(get("/api/v1/companies?q=delta&rating=BUY"))).containsExactly("DLTB");
+        assertThat(tickers(get("/api/v1/companies?q=delta&sector=Energy"))).isEmpty();
+        assertThat(tickers(get("/api/v1/companies?q=l&sort=-price&sector=Industrials")))
+                .containsExactly("DLTA", "JADE");
+        // DLTA and DLTB tie on price; the ticker ascending tie-break holds in both directions.
+        assertThat(tickers(get("/api/v1/companies?q=delta&sort=price"))).containsExactly("DLTA", "DLTB");
+        assertThat(tickers(get("/api/v1/companies?q=delta&sort=-price"))).containsExactly("DLTA", "DLTB");
+        assertThat(tickers(get("/api/v1/companies?q=delta&sort=name"))).containsExactly("DLTB", "DLTA");
+        assertThat(tickers(get("/api/v1/companies?q=delta&sort=-name"))).containsExactly("DLTA", "DLTB");
+    }
+
+    @Test
+    void invalidSearchIsRejectedAndOtherParameterRulesStillApply() throws Exception {
+        for (String blank : List.of("", "%20", "%20%20%09")) {
+            Reply r = get("/api/v1/companies?q=" + blank);
+            assertThat(r.status()).as(blank).isEqualTo(400);
+            assertThat(r.body().get("code").asString()).isEqualTo("INVALID_PARAMETER");
+            assertThat(r.body().get("errors").get(0).get("parameter").asString()).isEqualTo("q");
+        }
+        assertThat(get("/api/v1/companies?q=" + "a".repeat(80)).status()).isEqualTo(200);
+        assertThat(get("/api/v1/companies?q=%20" + "a".repeat(80) + "%20").status()).isEqualTo(200);
+        Reply tooLong = get("/api/v1/companies?q=" + "a".repeat(81));
+        assertThat(tooLong.status()).isEqualTo(400);
+        assertThat(tooLong.body().get("errors").get(0).get("parameter").asString()).isEqualTo("q");
+
+        Reply repeated = get("/api/v1/companies?q=a&q=b");
+        assertThat(repeated.status()).isEqualTo(400);
+        assertThat(repeated.body().get("errors").get(0).get("parameter").asString()).isEqualTo("q");
+        assertThat(get("/api/v1/companies?q=a&foo=bar").body().get("errors").get(0).get("parameter").asString())
+                .isEqualTo("foo");
+        assertThat(get("/api/v1/companies?q=%20&sector=technology").body().get("errors")).hasSize(2);
     }
 
     @Test

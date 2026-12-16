@@ -10,6 +10,7 @@ describe('api client', () => {
     expect(buildQuery({ sector: 'Energy', rating: 'HOLD', sort: '-targetPrice' })).toBe(
       '?sector=Energy&rating=HOLD&sort=-targetPrice',
     );
+    expect(buildQuery({ q: 'AT&T 50%', sector: 'Energy' })).toBe('?sector=Energy&q=AT%26T+50%25');
   });
 
   it('parses problem+json into ApiError with status, code, detail and errors', async () => {

@@ -185,6 +185,11 @@ export interface components {
         Sector: components["schemas"]["Sector"];
         /** @description Exact, case-sensitive rating filter. */
         Rating: components["schemas"]["Rating"];
+        /**
+         * @description Search text. Surrounding whitespace is trimmed; the trimmed value must be 1-80 characters and is matched as a literal, case-insensitive substring of the ticker or company name.
+         * @example aur
+         */
+        Query: string;
         /** @description Sort key; prefix with `-` for descending. Ties broken by ticker ascending. */
         Sort: components["schemas"]["SortKey"];
     };
@@ -201,6 +206,11 @@ export interface operations {
                 sector?: components["parameters"]["Sector"];
                 /** @description Exact, case-sensitive rating filter. */
                 rating?: components["parameters"]["Rating"];
+                /**
+                 * @description Search text. Surrounding whitespace is trimmed; the trimmed value must be 1-80 characters and is matched as a literal, case-insensitive substring of the ticker or company name.
+                 * @example aur
+                 */
+                q?: components["parameters"]["Query"];
                 /** @description Sort key; prefix with `-` for descending. Ties broken by ticker ascending. */
                 sort?: components["parameters"]["Sort"];
             };
