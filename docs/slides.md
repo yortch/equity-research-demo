@@ -10,6 +10,10 @@ are inline SVG.
   `O` for the slide overview, `F` for fullscreen. `#<n>` in the URL opens slide *n*.
 * **Interactive:** click the six requirement steps, the diagram boxes and the comparison tabs; play the
   lifecycle and gate flows; tick the engineer checklist.
+* **Any screen size:** slides are laid out on a fixed 1600×900 stage that scales to fit the window or
+  fullscreen, so the layout is the same on every display.
+* **Screenshots:** the two approach slides show real GitHub pages from this repository (`slides/img/`,
+  captured logged out; the issue bodies are abbreviated). Click one to enlarge it; `Esc` closes it.
 * **Present locally:** open `slides/index.html` in a browser, or run `python3 -m http.server -d slides 8000`.
 
 ## Publish with GitHub Pages
