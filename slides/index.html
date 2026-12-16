@@ -293,9 +293,9 @@
   <div class="kicker">realistic data, isolated</div>
   <h2>H2 locally, real PostgreSQL for dev/test, each with its own synthetic dataset</h2>
   <div class="grid g3">
-    <div class="card"><span class="pill">local</span><h3 style="margin-top:.6rem">H2 in-memory</h3><p><code>synthetic-local-v1</code> · 12 companies</p><p class="muted">Zero infrastructure for demos and quick local runs. Never a substitute for PostgreSQL validation.</p></div>
-    <div class="card"><span class="pill g">dev</span><h3 style="margin-top:.6rem">PostgreSQL 17</h3><p><code>equity_dev</code> · <code>synthetic-dev-v1</code> · 10 companies</p><p class="muted">Docker Compose with passwords from a git-ignored <code>.env</code>.</p></div>
-    <div class="card hl"><span class="pill g">test</span><h3 style="margin-top:.6rem">Disposable PostgreSQL 17</h3><p><code>equity_test</code> · <code>synthetic-test-v1</code> · 14 edge-case companies</p><p class="muted"><code>scripts/start-test-postgres.sh</code> starts a fresh <code>postgres:17-alpine</code> container on 127.0.0.1 with a random per-run password, for CI, gh-aw <code>validate</code> and cloud agent setup steps.</p></div>
+    <div class="card"><span class="pill">local</span><h3 style="margin-top:.6rem">H2 in-memory</h3><p><code>synthetic-local-v1</code></p><p class="muted">Zero infrastructure for demos and quick local runs. Never a substitute for PostgreSQL validation.</p></div>
+    <div class="card"><span class="pill g">dev</span><h3 style="margin-top:.6rem">PostgreSQL 17</h3><p><code>equity_dev</code> · <code>synthetic-dev-v1</code></p><p class="muted">Docker Compose with passwords from a git-ignored <code>.env</code>.</p></div>
+    <div class="card hl"><span class="pill g">test</span><h3 style="margin-top:.6rem">Disposable PostgreSQL 17</h3><p><code>equity_test</code> · <code>synthetic-test-v1</code> · edge cases</p><p class="muted"><code>scripts/start-test-postgres.sh</code> starts a fresh <code>postgres:17-alpine</code> container on 127.0.0.1 with a random per-run password, for CI, gh-aw <code>validate</code> and cloud agent setup steps.</p></div>
   </div>
   <div class="grid g2" style="margin-top:1rem">
     <div class="card">
