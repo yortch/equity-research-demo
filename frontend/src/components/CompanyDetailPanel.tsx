@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { formatMoney, getCompany } from '../api/client';
+import { formatMoney, getCompany, getRatingHistory, type Rating } from '../api/client';
 import { useAsync } from '../useAsync';
 import { ErrorPanel, Loading } from './StatusMessages';
 
 export function CompanyDetailPanel({ ticker, onClose }: { ticker: string; onClose: () => void }) {
   const [state, retry] = useAsync((signal) => getCompany(ticker, signal), [ticker]);
+  const [history, retryHistory] = useAsync((signal) => getRatingHistory(ticker, signal), [ticker]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -13,6 +14,8 @@ export function CompanyDetailPanel({ ticker, onClose }: { ticker: string; onClos
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  const ratingRank: Record<Rating, number> = { SELL: 0, HOLD: 1, BUY: 2 };
 
   return (
     <aside
@@ -61,6 +64,41 @@ export function CompanyDetailPanel({ ticker, onClose }: { ticker: string; onClos
           <h3>Thesis</h3>
           <p className="thesis">{state.data.thesis}</p>
         </>
+      )}
+      {state.status === 'success' && (
+        <section className="rating-history-section" aria-labelledby="rating-history-heading">
+          <h3 id="rating-history-heading">Rating history</h3>
+          {history.status === 'loading' && <Loading label="Loading rating history…" />}
+          {history.status === 'error' && (
+            <ErrorPanel error={history.error} onRetry={retryHistory} ticker={ticker} />
+          )}
+          {history.status === 'success' && (
+            history.data.length === 0 ? (
+              <p>No rating history is available.</p>
+            ) : (
+              <ol className="rating-history" aria-label="Rating history">
+                {history.data.map((entry, index) => {
+                  const olderEntry = history.data[index + 1];
+                  const change = olderEntry === undefined
+                    ? 'Initial rating'
+                    : ratingRank[entry.rating] > ratingRank[olderEntry.rating]
+                      ? `Upgrade to ${entry.rating}`
+                      : ratingRank[entry.rating] < ratingRank[olderEntry.rating]
+                        ? `Downgrade to ${entry.rating}`
+                        : `Rating reaffirmed at ${entry.rating}`;
+                  return (
+                    <li key={entry.effectiveDate}>
+                      <time dateTime={entry.effectiveDate}>{entry.effectiveDate}</time>
+                      <span className={`rating rating-${entry.rating.toLowerCase()}`}>{entry.rating}</span>
+                      <span className="num">Target {formatMoney(entry.targetPrice)}</span>
+                      <span className="rating-change">{change}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )
+          )}
+        </section>
       )}
     </aside>
   );

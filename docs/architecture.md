@@ -39,6 +39,7 @@ frontend (React/Vite)  --/api-->  backend (Spring Boot)  --JDBC-->  H2 (local) |
 |---|---|
 | `GET /api/v1/companies?q=&sector=&rating=&sort=` | Coverage table |
 | `GET /api/v1/companies/{ticker}` | Company detail (`404 COMPANY_NOT_FOUND`) |
+| `GET /api/v1/companies/{ticker}/history` | Rating and target-price history, newest first (`404 COMPANY_NOT_FOUND`) |
 | `GET /api/v1/environment` | Environment, database engine and dataset id, shown as the UI badge |
 | `GET /api/v1/health` | `UP` (200) or `DOWN` (503) |
 

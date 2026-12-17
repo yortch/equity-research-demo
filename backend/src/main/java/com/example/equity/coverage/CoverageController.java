@@ -13,6 +13,7 @@ import com.example.equity.coverage.CoverageDtos.CompanyDetail;
 import com.example.equity.coverage.CoverageDtos.CompanyList;
 import com.example.equity.coverage.CoverageDtos.CompanySummary;
 import com.example.equity.coverage.CoverageDtos.Filters;
+import com.example.equity.coverage.RatingHistoryDtos.RatingHistoryEntry;
 import com.example.equity.config.ErdProperties;
 import com.example.equity.web.ApiException;
 import com.example.equity.web.ApiException.FieldError;
@@ -33,10 +34,12 @@ public class CoverageController {
     private static final Pattern TICKER = Pattern.compile("^[A-Z]{1,5}$");
 
     private final CompanyRepository repository;
+    private final RatingHistoryRepository historyRepository;
     private final ErdProperties props;
 
-    public CoverageController(CompanyRepository repository, ErdProperties props) {
+    public CoverageController(CompanyRepository repository, RatingHistoryRepository historyRepository, ErdProperties props) {
         this.repository = repository;
+        this.historyRepository = historyRepository;
         this.props = props;
     }
 
@@ -75,6 +78,27 @@ public class CoverageController {
         }
         return repository.findByTicker(ticker).map(CompanyDetail::of)
                 .orElseThrow(() -> ApiException.companyNotFound(ticker, props.datasetId()));
+    }
+
+    @GetMapping("/{ticker}/history")
+    public List<RatingHistoryEntry> history(@PathVariable String ticker,
+            @RequestParam MultiValueMap<String, String> query) {
+        List<FieldError> errors = new ArrayList<>();
+        if (!TICKER.matcher(ticker).matches()) {
+            errors.add(new FieldError("ticker", "Must match ^[A-Z]{1,5}$."));
+        }
+        query.keySet().stream().sorted().forEach(name -> {
+            errors.add(new FieldError(name, "Unknown parameter. This endpoint accepts no query parameters."));
+            if (query.get(name).size() > 1) {
+                errors.add(new FieldError(name, "Must be supplied at most once."));
+            }
+        });
+        if (!errors.isEmpty()) {
+            throw ApiException.invalid(errors);
+        }
+        repository.findByTicker(ticker)
+                .orElseThrow(() -> ApiException.companyNotFound(ticker, props.datasetId()));
+        return historyRepository.findByTickerNewestFirst(ticker);
     }
 
     private static String parseSearch(String raw, List<FieldError> errors) {

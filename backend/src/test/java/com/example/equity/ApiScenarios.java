@@ -72,7 +72,14 @@ public abstract class ApiScenarios {
             "/api/v1/companies/AURX",
             "/api/v1/companies/FNXA",
             "/api/v1/companies/ZZZZ",
-            "/api/v1/companies/aurx");
+            "/api/v1/companies/aurx",
+            "/api/v1/companies/AURX/history",
+            "/api/v1/companies/HRBR/history",
+            "/api/v1/companies/ZZZZ/history",
+            "/api/v1/companies/aurx/history",
+            "/api/v1/companies/AURX/history?unexpected=value",
+            "/api/v1/companies/AURX/history?unexpected=",
+            "/api/v1/companies/AURX/history?unexpected=one&unexpected=two");
 
     static final JsonMapper JSON = JsonMapper.builder().build();
     static final HttpClient HTTP = HttpClient.newHttpClient();
@@ -247,6 +254,65 @@ public abstract class ApiScenarios {
     }
 
     @Test
+    void ratingHistoryIsNewestFirstAndPreservesDecimalStrings() throws Exception {
+        Reply aurora = get("/api/v1/companies/AURX/history");
+        assertThat(aurora.status()).isEqualTo(200);
+        assertThat(aurora.body()).hasSize(3);
+        assertThat(aurora.body().get(0).get("effectiveDate").asString()).isEqualTo("2026-11-28");
+        assertThat(aurora.body().get(0).get("rating").asString()).isEqualTo("BUY");
+        assertThat(aurora.body().get(0).get("targetPrice").asString()).isEqualTo("101.00");
+        assertThat(aurora.body().get(1).get("effectiveDate").asString()).isEqualTo("2025-08-20");
+        assertThat(aurora.body().get(1).get("rating").asString()).isEqualTo("HOLD");
+        assertThat(aurora.body().get(2).get("effectiveDate").asString()).isEqualTo("2025-01-15");
+        assertThat(aurora.body().get(2).get("rating").asString()).isEqualTo("SELL");
+
+        Reply downgrade = get("/api/v1/companies/HRBR/history");
+        assertThat(downgrade.body().get(0).get("rating").asString()).isEqualTo("HOLD");
+        assertThat(downgrade.body().get(1).get("rating").asString()).isEqualTo("BUY");
+        assertThat(downgrade.body().get(1).get("targetPrice").asString()).isEqualTo("72.00");
+    }
+
+    @Test
+    void everyCompanyHasAHistoryEntryMatchingItsCurrentResearch() throws Exception {
+        Reply coverage = get("/api/v1/companies");
+        for (JsonNode company : coverage.body().get("items")) {
+            String ticker = company.get("ticker").asString();
+            Reply history = get("/api/v1/companies/" + ticker + "/history");
+            assertThat(history.body()).as(ticker).isNotEmpty();
+            JsonNode latest = history.body().get(0);
+            assertThat(latest.get("effectiveDate").asString()).isEqualTo(company.get("lastUpdated").asString());
+            assertThat(latest.get("rating").asString()).isEqualTo(company.get("rating").asString());
+            assertThat(latest.get("targetPrice").asString()).isEqualTo(company.get("targetPrice").asString());
+        }
+    }
+
+    @Test
+    void ratingHistoryValidatesTickerAndRejectsQueryParameters() throws Exception {
+        Reply missing = get("/api/v1/companies/ZZZZ/history");
+        assertThat(missing.status()).isEqualTo(404);
+        assertThat(missing.body().get("code").asString()).isEqualTo("COMPANY_NOT_FOUND");
+
+        Reply malformed = get("/api/v1/companies/aurx/history");
+        assertThat(malformed.status()).isEqualTo(400);
+        assertThat(malformed.body().get("code").asString()).isEqualTo("INVALID_PARAMETER");
+        assertThat(malformed.body().get("errors").get(0).get("parameter").asString()).isEqualTo("ticker");
+
+        Reply unknown = get("/api/v1/companies/AURX/history?unexpected=value");
+        assertThat(unknown.status()).isEqualTo(400);
+        assertThat(unknown.body().get("errors").get(0).get("parameter").asString()).isEqualTo("unexpected");
+
+        Reply empty = get("/api/v1/companies/AURX/history?unexpected=");
+        assertThat(empty.status()).isEqualTo(400);
+        assertThat(empty.body().get("code").asString()).isEqualTo("INVALID_PARAMETER");
+
+        Reply repeated = get("/api/v1/companies/AURX/history?unexpected=one&unexpected=two");
+        assertThat(repeated.status()).isEqualTo(400);
+        assertThat(repeated.body().get("errors")).hasSize(2);
+        assertThat(repeated.body().get("errors").get(1).get("message").asString())
+                .isEqualTo("Must be supplied at most once.");
+    }
+
+    @Test
     void unknownEndpointIsProblem404() throws Exception {
         Reply r = get("/api/v1/nope");
         assertThat(r.status()).isEqualTo(404);
@@ -312,6 +378,18 @@ public abstract class ApiScenarios {
                 rows.put(rs.getString(1), row.toString());
             }
             rows.values().forEach(v -> canonical.append(v).append('\n'));
+        }
+        try (Connection c = dataSource.getConnection(); Statement st = c.createStatement();
+             ResultSet rs = st.executeQuery("SELECT ticker, effective_date, rating, target_price "
+                     + "FROM rating_history ORDER BY ticker, effective_date")) {
+            while (rs.next()) {
+                canonical.append("rating_history:")
+                        .append(rs.getString(1)).append('|')
+                        .append(rs.getObject(2, java.time.LocalDate.class)).append('|')
+                        .append(rs.getString(3)).append('|')
+                        .append(rs.getBigDecimal(4).toPlainString()).append('\n');
+                assertThat(rs.getBigDecimal(4).scale()).isEqualTo(2);
+            }
         }
         byte[] hash = MessageDigest.getInstance("SHA-256").digest(canonical.toString().getBytes(StandardCharsets.UTF_8));
         return HexFormat.of().formatHex(hash);

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { contractExample, mockApi } from '../test/contract';
-import { ApiError, NetworkError, buildQuery, getCompany, getHealth, listCompanies } from './client';
+import {
+  ApiError,
+  NetworkError,
+  buildQuery,
+  getCompany,
+  getHealth,
+  getRatingHistory,
+  listCompanies,
+} from './client';
 
 describe('api client', () => {
   it('builds query strings only from set parameters', () => {
@@ -36,5 +44,12 @@ describe('api client', () => {
   it('treats the contract 503 health example as a result, not an error', async () => {
     mockApi({ '/api/v1/health': contractExample('/api/v1/health', 503, 'down') });
     await expect(getHealth()).resolves.toEqual({ status: 'DOWN', database: 'DOWN' });
+  });
+
+  it('fetches a ticker rating history from its contract endpoint', async () => {
+    const history = contractExample('/api/v1/companies/{ticker}/history', 200, 'aurora');
+    const { calls } = mockApi({ '/api/v1/companies/AURX/history': history });
+    await expect(getRatingHistory('AURX')).resolves.toEqual(history.body);
+    expect(calls).toEqual(['/api/v1/companies/AURX/history']);
   });
 });
