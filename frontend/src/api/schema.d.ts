@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{ticker}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a company's rating and target-price history
+         * @description Returns rating history newest first. This endpoint accepts no query parameters.
+         */
+        get: operations["getRatingHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/environment": {
         parameters: {
             query?: never;
@@ -121,6 +141,13 @@ export interface components {
             coverageInitiated: string;
             thesis: string;
         };
+        RatingHistoryEntry: {
+            /** Format: date */
+            effectiveDate: string;
+            rating: components["schemas"]["Rating"];
+            targetPrice: components["schemas"]["Money"];
+        };
+        RatingHistory: components["schemas"]["RatingHistoryEntry"][];
         CompanyList: {
             count: number;
             sort: components["schemas"]["SortKey"];
@@ -258,6 +285,51 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            /** @description No company with that ticker exists in the active dataset. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getRatingHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Upper-case fictional ticker, 1-5 letters A-Z.
+                 * @example AURX
+                 */
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rating history, newest effective date first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatingHistory"];
+                };
+            };
+            /** @description Ticker format is invalid, or a query parameter is unknown, repeated, or empty. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description No company with that ticker exists in the active dataset. */
             404: {
                 headers: {

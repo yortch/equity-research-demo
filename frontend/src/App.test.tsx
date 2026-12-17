@@ -289,6 +289,11 @@ describe('App against contract examples', () => {
     expect(panel).toHaveTextContent('Fictional warehouse-automation vendor with expanding service margins.');
     expect(panel).toHaveTextContent('$84.20 USD');
     expect(panel).toHaveTextContent('$101.00 USD');
+    const history = within(panel).getByRole('list', { name: 'Rating history' });
+    expect(within(history).getAllByRole('listitem')).toHaveLength(3);
+    expect(history).toHaveTextContent('Upgrade to BUY');
+    expect(history).toHaveTextContent('Upgrade to HOLD');
+    expect(history).toHaveTextContent('$101.00');
     expect(calls).toContain('/api/v1/companies/AURX');
 
     await user.click(within(panel).getByRole('button', { name: 'Close company detail' }));
@@ -296,6 +301,43 @@ describe('App against contract examples', () => {
     expect(window.location.search).toBe('?source=research');
     expect(window.location.hash).toBe('#coverage');
     expect(screen.getByLabelText('Sector')).toHaveValue('Industrials');
+  });
+
+  it('shows rating-history loading independently of the company detail', async () => {
+    window.history.replaceState(null, '', '/?ticker=AURX');
+    mockApi({
+      ...defaultRoutes(),
+      '/api/v1/companies/AURX/history': new Promise(() => {}),
+    });
+    render(<App />);
+
+    const panel = await screen.findByRole('complementary', { name: 'Company detail for AURX' });
+    expect(await within(panel).findByText('Dana Synthetic')).toBeInTheDocument();
+    expect(within(panel).getByText('Loading rating history…')).toHaveAttribute('role', 'status');
+    expect(within(panel).getByText('Fictional warehouse-automation vendor with expanding service margins.'))
+      .toBeInTheDocument();
+  });
+
+  it('shows an isolated rating-history error while keeping company details visible', async () => {
+    window.history.replaceState(null, '', '/?ticker=AURX');
+    mockApi({
+      ...defaultRoutes(),
+      '/api/v1/companies/AURX/history': contractExample(
+        '/api/v1/companies/{ticker}/history',
+        500,
+        'internal',
+      ),
+    });
+    render(<App />);
+
+    const panel = await screen.findByRole('complementary', { name: 'Company detail for AURX' });
+    expect(await within(panel).findByText('Dana Synthetic')).toBeInTheDocument();
+    expect(await within(panel).findByRole('alert')).toHaveTextContent(
+      'The backend hit an unexpected error. Please try again.',
+    );
+    expect(within(panel).getByText('Fictional warehouse-automation vendor with expanding service margins.'))
+      .toBeInTheDocument();
+    expect(within(panel).getByRole('heading', { name: 'Rating history' })).toBeInTheDocument();
   });
 
   it('opens a direct link even when the company is absent from the coverage results', async () => {

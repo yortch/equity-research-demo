@@ -55,7 +55,11 @@ export function toResponse(example: ContractExample): Response {
   });
 }
 
-type Route = ContractExample | Error | (() => ContractExample | Error);
+type Route =
+  | ContractExample
+  | Error
+  | Promise<ContractExample | Error>
+  | (() => ContractExample | Error | Promise<ContractExample | Error>);
 
 /**
  * Stubs global fetch. Routes are keyed by pathname (e.g. '/api/v1/companies').
@@ -69,7 +73,8 @@ export function mockApi(initial: Record<string, Route>) {
     calls.push(raw);
     const url = new URL(raw, 'http://localhost');
     let route = routes[url.pathname];
-    if (typeof route === 'function') route = route();
+    if (typeof route === 'function') route = await route();
+    if (route instanceof Promise) route = await route;
     if (route === undefined) throw new Error(`Unmocked request: ${raw}`);
     if (route instanceof Error) throw route;
     return toResponse(route);
@@ -85,5 +90,15 @@ export function defaultRoutes(): Record<string, Route> {
     '/api/v1/health': contractExample('/api/v1/health', 200, 'up'),
     '/api/v1/companies': contractExample('/api/v1/companies', 200, 'default'),
     '/api/v1/companies/AURX': contractExample('/api/v1/companies/{ticker}', 200, 'aurora'),
+    '/api/v1/companies/AURX/history': contractExample(
+      '/api/v1/companies/{ticker}/history',
+      200,
+      'aurora',
+    ),
+    '/api/v1/companies/ZZZZ/history': contractExample(
+      '/api/v1/companies/{ticker}/history',
+      404,
+      'notFound',
+    ),
   };
 }

@@ -1,5 +1,5 @@
 {
-  "fixtureDigest" : "98e40bc1a5e7da2ad00a4d373960ce2586591373a99b3ff053ee4de85f7ef9a8",
+  "fixtureDigest" : "00098a6f77b4b211edfe40227c92bccbf3738de6f2828d68034e03d16889c7f8",
   "responses" : {
     "/api/v1/companies" : {
       "status" : 200,
@@ -1469,6 +1469,104 @@
         "errors" : [ {
           "parameter" : "ticker",
           "message" : "Must match ^[A-Z]{1,5}$."
+        } ]
+      }
+    },
+    "/api/v1/companies/AURX/history" : {
+      "status" : 200,
+      "body" : [ {
+        "effectiveDate" : "2026-11-28",
+        "rating" : "BUY",
+        "targetPrice" : "101.00"
+      }, {
+        "effectiveDate" : "2025-08-20",
+        "rating" : "HOLD",
+        "targetPrice" : "95.00"
+      }, {
+        "effectiveDate" : "2025-01-15",
+        "rating" : "SELL",
+        "targetPrice" : "80.00"
+      } ]
+    },
+    "/api/v1/companies/HRBR/history" : {
+      "status" : 200,
+      "body" : [ {
+        "effectiveDate" : "2026-11-26",
+        "rating" : "HOLD",
+        "targetPrice" : "64.84"
+      }, {
+        "effectiveDate" : "2025-06-12",
+        "rating" : "BUY",
+        "targetPrice" : "72.00"
+      } ]
+    },
+    "/api/v1/companies/ZZZZ/history" : {
+      "status" : 404,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/company-not-found",
+        "title" : "Company not found",
+        "status" : 404,
+        "detail" : "No company with ticker 'ZZZZ' exists in dataset synthetic-test-v1.",
+        "code" : "COMPANY_NOT_FOUND",
+        "errors" : [ ]
+      }
+    },
+    "/api/v1/companies/aurx/history" : {
+      "status" : 400,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/invalid-parameter",
+        "title" : "Invalid request parameter",
+        "status" : 400,
+        "detail" : "One or more request parameters are invalid.",
+        "code" : "INVALID_PARAMETER",
+        "errors" : [ {
+          "parameter" : "ticker",
+          "message" : "Must match ^[A-Z]{1,5}$."
+        } ]
+      }
+    },
+    "/api/v1/companies/AURX/history?unexpected=value" : {
+      "status" : 400,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/invalid-parameter",
+        "title" : "Invalid request parameter",
+        "status" : 400,
+        "detail" : "One or more request parameters are invalid.",
+        "code" : "INVALID_PARAMETER",
+        "errors" : [ {
+          "parameter" : "unexpected",
+          "message" : "Unknown parameter. This endpoint accepts no query parameters."
+        } ]
+      }
+    },
+    "/api/v1/companies/AURX/history?unexpected=" : {
+      "status" : 400,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/invalid-parameter",
+        "title" : "Invalid request parameter",
+        "status" : 400,
+        "detail" : "One or more request parameters are invalid.",
+        "code" : "INVALID_PARAMETER",
+        "errors" : [ {
+          "parameter" : "unexpected",
+          "message" : "Unknown parameter. This endpoint accepts no query parameters."
+        } ]
+      }
+    },
+    "/api/v1/companies/AURX/history?unexpected=one&unexpected=two" : {
+      "status" : 400,
+      "body" : {
+        "type" : "https://equity-research-demo.example/problems/invalid-parameter",
+        "title" : "Invalid request parameter",
+        "status" : 400,
+        "detail" : "One or more request parameters are invalid.",
+        "code" : "INVALID_PARAMETER",
+        "errors" : [ {
+          "parameter" : "unexpected",
+          "message" : "Unknown parameter. This endpoint accepts no query parameters."
+        }, {
+          "parameter" : "unexpected",
+          "message" : "Must be supplied at most once."
         } ]
       }
     }

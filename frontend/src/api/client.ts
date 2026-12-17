@@ -9,6 +9,7 @@ export type Money = Schemas['Money'];
 export type CompanySummary = Schemas['CompanySummary'];
 export type CompanyDetail = Schemas['CompanyDetail'];
 export type CompanyList = Schemas['CompanyList'];
+export type RatingHistory = Schemas['RatingHistory'];
 export type EnvironmentInfo = Schemas['EnvironmentInfo'];
 export type Health = Schemas['Health'];
 export type Problem = Schemas['Problem'];
@@ -188,6 +189,10 @@ export function listCompanies(
 
 export function getCompany(ticker: string, signal?: AbortSignal): Promise<CompanyDetail> {
   return request<CompanyDetail>(`/companies/${encodeURIComponent(ticker)}`, { signal });
+}
+
+export function getRatingHistory(ticker: string, signal?: AbortSignal): Promise<RatingHistory> {
+  return request<RatingHistory>(`/companies/${encodeURIComponent(ticker)}/history`, { signal });
 }
 
 export function getEnvironment(signal?: AbortSignal): Promise<EnvironmentInfo> {

@@ -154,6 +154,95 @@ paths:
                     errors: []
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/companies/{ticker}/history:
+    get:
+      tags: [Coverage]
+      operationId: getRatingHistory
+      summary: Get a company's rating and target-price history
+      description: Returns rating history newest first. This endpoint accepts no query parameters.
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          description: Upper-case fictional ticker, 1-5 letters A-Z.
+          schema:
+            type: string
+            pattern: '^[A-Z]{1,5}$'
+          example: AURX
+      responses:
+        '200':
+          description: Rating history, newest effective date first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatingHistory'
+              examples:
+                aurora:
+                  summary: Three fictional rating history entries
+                  value:
+                    - effectiveDate: '2026-11-28'
+                      rating: BUY
+                      targetPrice: '101.00'
+                    - effectiveDate: '2025-08-20'
+                      rating: HOLD
+                      targetPrice: '95.00'
+                    - effectiveDate: '2025-01-15'
+                      rating: SELL
+                      targetPrice: '80.00'
+        '400':
+          description: Ticker format is invalid, or a query parameter is unknown, repeated, or empty.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                invalidTicker:
+                  value:
+                    type: https://equity-research-demo.example/problems/invalid-parameter
+                    title: Invalid request parameter
+                    status: 400
+                    detail: One or more request parameters are invalid.
+                    code: INVALID_PARAMETER
+                    errors:
+                      - parameter: ticker
+                        message: Must match ^[A-Z]{1,5}$.
+                unknownHistoryParameter:
+                  value:
+                    type: https://equity-research-demo.example/problems/invalid-parameter
+                    title: Invalid request parameter
+                    status: 400
+                    detail: One or more request parameters are invalid.
+                    code: INVALID_PARAMETER
+                    errors:
+                      - parameter: unexpected
+                        message: Unknown parameter. This endpoint accepts no query parameters.
+                repeatedHistoryParameter:
+                  value:
+                    type: https://equity-research-demo.example/problems/invalid-parameter
+                    title: Invalid request parameter
+                    status: 400
+                    detail: One or more request parameters are invalid.
+                    code: INVALID_PARAMETER
+                    errors:
+                      - parameter: unexpected
+                        message: Must be supplied at most once.
+        '404':
+          description: No company with that ticker exists in the active dataset.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                notFound:
+                  value:
+                    type: https://equity-research-demo.example/problems/company-not-found
+                    title: Company not found
+                    status: 404
+                    detail: No company with ticker 'ZZZZ' exists in dataset synthetic-local-v1.
+                    code: COMPANY_NOT_FOUND
+                    errors: []
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/environment:
     get:
       tags: [Operations]
@@ -339,6 +428,17 @@ components:
         analyst: { type: string, minLength: 1 }
         coverageInitiated: { type: string, format: date }
         thesis: { type: string, minLength: 1, maxLength: 1000 }
+    RatingHistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [effectiveDate, rating, targetPrice]
+      properties:
+        effectiveDate: { type: string, format: date }
+        rating: { $ref: '#/components/schemas/Rating' }
+        targetPrice: { $ref: '#/components/schemas/Money' }
+    RatingHistory:
+      type: array
+      items: { $ref: '#/components/schemas/RatingHistoryEntry' }
     CompanyList:
       type: object
       additionalProperties: false
