@@ -18,19 +18,20 @@
   a { color: var(--green); }
   code { font-family: var(--mono); font-size: .86em; background: var(--panel2); border: 1px solid var(--border); border-radius: 6px; padding: .05em .4em; }
 
-  .deck { position: fixed; inset: 0; }
-  .slide { position: absolute; inset: 0; padding: 4.2vh 5vw 9vh; display: flex; flex-direction: column;
-    opacity: 0; visibility: hidden; transform: translateX(3vw); transition: opacity .35s ease, transform .35s ease, visibility .35s; overflow: auto; }
+  /* Fixed 1600x900 stage, scaled to fit the viewport (letterboxed), so layout is identical on every screen. */
+  .deck { position: fixed; left: 50%; top: 50%; width: 1600px; height: 900px; transform: translate(-50%, -50%) scale(var(--s, 1)); }
+  .slide { position: absolute; inset: 0; padding: 38px 80px 81px; display: flex; flex-direction: column; justify-content: safe center;
+    opacity: 0; visibility: hidden; transform: translateX(48px); transition: opacity .35s ease, transform .35s ease, visibility .35s; overflow: auto; }
   .slide.active { opacity: 1; visibility: visible; transform: none; }
-  .slide.prev { transform: translateX(-3vw); }
+  .slide.prev { transform: translateX(-48px); }
   .slide::before { content: ""; position: absolute; inset: 0; pointer-events: none;
     background: radial-gradient(1200px 500px at 85% -10%, rgba(46,160,67,.12), transparent 60%); }
   .kicker { color: var(--green); font: 600 .8rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; margin-bottom: .8rem; }
-  h1 { font-size: clamp(2rem, 4.4vw, 3.6rem); line-height: 1.1; margin: 0 0 1rem; letter-spacing: -.02em; }
-  h2 { font-size: clamp(1.4rem, 2.5vw, 2.1rem); line-height: 1.15; margin: 0 0 1.1rem; letter-spacing: -.01em; }
+  h1 { font-size: 3.6rem; line-height: 1.1; margin: 0 0 1rem; letter-spacing: -.02em; }
+  h2 { font-size: 2.1rem; line-height: 1.15; margin: 0 0 1.1rem; letter-spacing: -.01em; }
   h3 { font-size: 1.05rem; margin: 0 0 .5rem; }
   p { margin: .3rem 0 .8rem; }
-  .lead { font-size: clamp(1rem, 1.5vw, 1.3rem); color: var(--muted); max-width: 70ch; }
+  .lead { font-size: 1.3rem; color: var(--muted); max-width: 70ch; }
   .muted { color: var(--muted); }
   .green { color: var(--green); }
   .small { font-size: .6em; }
@@ -69,7 +70,7 @@
   .detail .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
   .detail h3 { color: var(--green); font-size: .8rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; }
 
-  svg.diagram { width: 100%; height: auto; max-height: 60vh; }
+  svg.diagram { width: 100%; height: auto; max-height: 540px; }
   .node rect { fill: var(--panel); stroke: var(--border); stroke-width: 1.5; transition: fill .25s, stroke .25s; }
   .node text { fill: var(--text); font: 600 14px -apple-system, "Segoe UI", sans-serif; }
   .node text.sub { fill: var(--muted); font: 12px ui-monospace, Menlo, monospace; }
@@ -129,7 +130,7 @@
   .brand b { color: var(--green); }
   .help { position: fixed; left: 50%; bottom: 1.1rem; transform: translateX(-50%); font: .72rem var(--mono); color: #6e7681; z-index: 6; }
 
-  body.overview .deck { overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; padding: 1.5rem 1.5rem 4rem; align-content: start; }
+  body.overview .deck { left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; transform: none; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; padding: 1.5rem 1.5rem 4rem; align-content: start; }
   body.overview .slide { position: relative; inset: auto; opacity: 1; visibility: visible; transform: none; height: 190px; overflow: hidden;
     padding: 1rem; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; background: var(--panel); }
   body.overview .slide > :not(.kicker):not(h1):not(h2):not(.ov-num) { display: none; }
@@ -168,15 +169,24 @@
   .card.big h3 { font-size: 1.35rem; margin-bottom: .8rem; }
   .card.big code { font-size: .8em; }
   .card.big li { margin: .6rem 0; }
+  .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; margin-top: 1.1rem; }
+  figure.shot { margin: 0; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+  figure.shot figcaption { font-size: .9rem; color: var(--muted); }
+  figure.shot figcaption::after { content: "  ⤢ click to enlarge"; color: #6e7681; font: .72rem var(--mono); white-space: nowrap; }
+  figure.shot figcaption b { color: var(--green); font-family: var(--mono); margin-right: .35rem; }
+  figure.shot img { display: block; max-width: 100%; max-height: 330px; align-self: flex-start; border: 1px solid var(--border); border-radius: 8px; cursor: zoom-in; transition: border-color .2s, transform .2s; }
+  figure.shot img:hover { border-color: var(--green); transform: translateY(-2px); }
+  .card.compact { padding: .8rem 1rem; } .card.compact p, .card.compact li { font-size: .95rem; margin: .2rem 0; }
+  .lightbox { position: fixed; inset: 0; z-index: 20; background: rgba(1,4,9,.93); display: none; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; cursor: zoom-out; padding: 2rem; }
+  .lightbox.open { display: flex; animation: fade .2s ease; }
+  .lightbox img { max-width: 94vw; max-height: 86vh; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 0 40px rgba(46,160,67,.2); }
+  .lightbox p { color: var(--muted); font-size: .95rem; margin: 0; }
   @media (max-width: 900px) {
-    .sdlc { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sdlc-bracket { display: none; }
-    .g2, .g3, .detail .cols, .diagram-wrap { grid-template-columns: 1fr; }
-    .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .help { display: none; }
   }
   @media print {
     html, body { overflow: visible; }
-    .deck { position: static; }
+    .deck { position: static; transform: none; width: auto; height: auto; }
     .slide { position: relative; opacity: 1; visibility: visible; transform: none; page-break-after: always; min-height: 100vh; }
     .hud, .bar, .help, .brand { display: none; }
   }
@@ -265,28 +275,32 @@
   <div class="kicker">Approach 1 · GitHub Copilot cloud agent</div>
   <h2>Assign an issue to Copilot; it opens a PR</h2>
   <div class="grid g3">
-    <div class="card big"><h3 class="green">What it is</h3><p>GitHub's built-in coding agent, running in its own Actions-powered environment.</p></div>
-    <div class="card big"><h3 class="green">How you use it</h3><p>Assign an issue to <b>Copilot</b>. Watch the session; iterate with <code>@copilot</code> comments.</p></div>
-    <div class="card big hl"><h3 class="green">In this repo</h3><ul class="check">
-      <li><code>implement-story</code> custom agent</li>
-      <li><code>copilot-setup-steps.yml</code> with PostgreSQL</li>
-    </ul></div>
+    <div class="card compact"><h3 class="green">What it is</h3><p>GitHub's built-in coding agent, running in its own Actions-powered environment.</p></div>
+    <div class="card compact"><h3 class="green">How you use it</h3><p>Assign an issue to <b>Copilot</b>, watch the session, iterate with <code>@copilot</code>.</p></div>
+    <div class="card compact hl"><h3 class="green">In this repo</h3><p><code>implement-story</code> custom agent · <code>copilot-setup-steps.yml</code> with PostgreSQL</p></div>
   </div>
-  <div class="flowline"><span>Assign issue</span><i>→</i><span>Agent session</span><i>→</i><span>Draft PR</span><i>→</i><span>CI</span><i>→</i><span class="hum">Engineer review</span></div>
+  <div class="shots">
+    <figure class="shot"><figcaption><b>1</b>Issue #2 assigned to Copilot, which links its PR (issue body abbreviated)</figcaption>
+      <img src="img/cca-issue-assigned.png" alt="GitHub issue #2 with Copilot as assignee and a timeline event showing yortch assigned Copilot, then Copilot linked pull request #5" loading="lazy" title="Click to enlarge"></figure>
+    <figure class="shot"><figcaption><b>2</b>PR #5: Copilot works in a session (View session), pushes commits, finishes</figcaption>
+      <img src="img/cca-pr-session.png" alt="Pull request #5 timeline: Copilot started work with a View session button, added commits, and finished work" loading="lazy" title="Click to enlarge"></figure>
+  </div>
 </section>
 
 <section class="slide" data-title="GitHub Agentic Workflows">
   <div class="kicker">Approach 2 · GitHub Agentic Workflows (gh-aw)</div>
   <h2>A Markdown workflow, compiled to GitHub Actions</h2>
   <div class="grid g3">
-    <div class="card big"><h3 class="green">What it is</h3><p>A prompt plus YAML frontmatter, compiled into a standard Actions <code>.lock.yml</code>.</p></div>
-    <div class="card big"><h3 class="green">How it runs</h3><p>The agent runs sandboxed and read-only. Deterministic jobs perform its writes through <b>safe outputs</b>.</p></div>
-    <div class="card big hl"><h3 class="green">In this repo</h3><ul class="check">
-      <li><code>implement-story.md</code>, triggered by <code>agent-ready</code></li>
-      <li><code>validate</code> runs before any PR</li>
-    </ul></div>
+    <div class="card compact"><h3 class="green">What it is</h3><p>A prompt plus YAML frontmatter, compiled into a standard Actions <code>.lock.yml</code>.</p></div>
+    <div class="card compact"><h3 class="green">How it runs</h3><p>Sandboxed, read-only agent; deterministic jobs perform writes through <b>safe outputs</b>.</p></div>
+    <div class="card compact hl"><h3 class="green">In this repo</h3><p><code>implement-story.md</code>, triggered by <code>agent-ready</code>; <code>validate</code> runs before any PR</p></div>
   </div>
-  <div class="flowline"><span>Label issue</span><i>→</i><span>Sandboxed agent</span><i>→</i><span class="det">Deterministic validate</span><i>→</i><span>Draft PR</span><i>→</i><span class="hum">Engineer review</span></div>
+  <div class="shots">
+    <figure class="shot"><figcaption><b>1</b>Issue #3 labeled <code>agent-ready</code>; the workflow reports the PR it created (issue body abbreviated)</figcaption>
+      <img src="img/ghaw-issue-label.png" alt="GitHub issue #3 with the agent-ready label and a github-actions comment: Pull request created: #11" loading="lazy" title="Click to enlarge"></figure>
+    <figure class="shot"><figcaption><b>2</b>The Implement story run: every job, including <code>validate</code>, before <code>safe_outputs</code></figcaption>
+      <img src="img/ghaw-run-jobs.png" alt="GitHub Actions run Implement story #3: success, with jobs pre_activation, activation, agent, detection, validate, safe_outputs, link_evidence, clear_retry_label and conclusion" loading="lazy" title="Click to enlarge"></figure>
+  </div>
 </section>
 
 <section class="slide" data-title="Isolated databases">
@@ -465,6 +479,7 @@
 
 </div>
 
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged screenshot"><img alt=""><p></p></div>
 <div class="bar"><i id="progress"></i></div>
 <div class="brand"><b>●</b> agentic development · equity-research-demo</div>
 <div class="help">← → navigate · O overview · F fullscreen</div>
@@ -494,6 +509,16 @@
   const overview = force => { const on = document.body.classList.toggle('overview', force); if (on) slides[cur].scrollIntoView({ block: 'center' }); };
   $('#nextBtn').onclick = next; $('#prevBtn').onclick = prev; $('#ovBtn').onclick = () => overview();
   slides.forEach((s, i) => s.addEventListener('click', () => { if (document.body.classList.contains('overview')) { overview(false); show(i); } }));
+  const fit = () => document.documentElement.style.setProperty('--s', Math.min(innerWidth / 1600, innerHeight / 900));
+  fit(); window.addEventListener('resize', fit);
+  const lb = $('#lightbox'), lbImg = lb.querySelector('img'), lbCap = lb.querySelector('p');
+  $$('figure.shot img').forEach(img => img.addEventListener('click', e => {
+    e.stopPropagation(); lbImg.src = img.src; lbImg.alt = img.alt; lbCap.textContent = img.closest('figure').querySelector('figcaption').textContent.trim().replace(/^(\d+)\s*/, 'Step $1 · ') + ' · click or Esc to close'; lb.classList.add('open');
+  }));
+  lb.addEventListener('click', () => lb.classList.remove('open'));
+  document.addEventListener('keydown', e => {
+    if (lb.classList.contains('open')) { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); lb.classList.remove('open'); } e.stopImmediatePropagation(); return; }
+  }, true);
   document.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
